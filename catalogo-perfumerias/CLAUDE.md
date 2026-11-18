@@ -4,8 +4,8 @@ Plataforma de catálogos digitales para perfumerías: catálogo público + panel
 Es un producto reutilizable para clientes reales y el proyecto principal de mi portfolio: tengo que poder explicar y defender cada decisión y cada archivo.
 
 ## Stack
-- Backend: Java, Spring Boot, Spring Web, Spring Data JPA (Hibernate), Bean Validation, Spring Security, Maven
-- Base de datos: MySQL, migraciones con Flyway
+- Backend: Java 25, Spring Boot 4.1, Spring Web, Spring Data JPA (Hibernate), Bean Validation, Spring Security, Maven
+- Base de datos: MySQL 8.4, migraciones con Flyway (D-019)
 - Frontend: Next.js (App Router) + JavaScript (D-001)
 - Autenticación: JWT con jjwt y filtro propio (D-002)
 - Imágenes: Cloudinary (D-003)

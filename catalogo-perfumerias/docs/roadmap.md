@@ -24,9 +24,15 @@ Cada etapa se divide en tareas chicas. Cada tarea = una rama o un commit. Los te
 Primer cliente real: carrito y pago online con Mercado Pago Checkout Pro, y migración desde su sitio actual.
 Resultado: módulo en spec.md, tablas y flujo en modelo-datos.md, D-016 a D-018 (D-006 reemplazada, D-009 y D-012 actualizadas), reglas de pagos en CLAUDE.md.
 
-### ⬜ Etapa 4 — Base del backend
+### 🟡 Etapa 4 — Base del backend
 Proyecto Spring Boot, configuración MySQL con variables de entorno, Flyway, entidades y repositorios.
 La V1 ya usa `productos.stock` (cantidad, D-017). Las tablas de pedidos y pagos se crean en la Etapa 12.
+- ✅ 4.1 Proyecto Spring Boot (Java 25, Spring Boot 4.1, configuración por variables de entorno)
+- ⬜ 4.2 MySQL local: base, usuario y conexión
+- ⬜ 4.3 Migración V1 con el esquema inicial
+- ⬜ 4.4 Perfumería de ejemplo (V2)
+- ⬜ 4.5 Entidades JPA y enums
+- ⬜ 4.6 Repositorios y test de filtrado por perfumería
 
 ### ⬜ Etapa 5 — Lógica de negocio
 Services + tests, DTOs, mappers, validaciones.

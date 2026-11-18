@@ -203,3 +203,13 @@ Formato:
   3. Variables de entorno por perfumería. No escala: cada cliente nuevo exige redeployar.
 - **Decisión**: opción 1. Tabla `credenciales_mercadopago` (1 a 1 con perfumería), separada de `perfumerias`. Token y secreto cifrados con AES-GCM (`javax.crypto`, sin dependencias) con una clave de variable de entorno. La API nunca los devuelve: solo "configurado sí/no" y el modo (`PRUEBA` o `PRODUCCION`). El webhook lleva el id de la perfumería en la URL para saber qué credenciales usar; la firma y la búsqueda del pedido por perfumería impiden mezclar datos.
 - **Por qué**: si alguien obtiene un dump de la base, no obtiene los tokens. La tabla aparte evita que un error de mapeo exponga secretos en un DTO público. OAuth queda para la segunda versión, cuando haya varios clientes cobrando.
+
+## D-019 — Versión de Java y base de datos local
+- **Estado**: decidida (Etapa 4)
+- **Contexto**: hay que fijar la versión de Java del proyecto y cómo se corre MySQL en desarrollo.
+- **Alternativas**:
+  1. Java 21 LTS: el más usado en empresas hoy.
+  2. Java 25 LTS: la última LTS, soportada por Spring Boot 4.
+  3. MySQL con Docker (docker compose) o MySQL Server instalado en la máquina.
+- **Decisión**: Java 25 LTS (Eclipse Temurin) con Spring Boot 4.1, y MySQL Server 8.4 LTS instalado localmente, sin Docker por ahora. Las credenciales locales van en `backend/.env` (en `.gitignore`), que Spring lee con `spring.config.import`; en producción son variables de entorno.
+- **Por qué**: ambas son versiones LTS con soporte largo. Instalar MySQL directamente es lo más simple para empezar; docker compose se reevalúa en la Etapa 14. Sin Docker no se usa Testcontainers: los tests que necesitan base corren contra una base `catalogo_test` en el MySQL local.

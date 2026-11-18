@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: catalogo-perfumerias
+
+  # Lee el archivo .env (si existe) como un archivo de propiedades.
+  # En producción no hay .env: los valores vienen de variables de entorno del hosting.
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USUARIO}
+    password: ${DB_CONTRASENA}
+
+  jpa:
+    # El esquema lo crea Flyway. Hibernate solo verifica que las entidades coincidan con las tablas.
+    hibernate:
+      ddl-auto: validate
+    # Cierra la conexión al terminar el service, no al terminar la respuesta HTTP:
+    # evita consultas ocultas desde los controllers (lazy loading fuera de la transacción).
+    open-in-view: false
+
+  flyway:
+    locations: classpath:db/migration

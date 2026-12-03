@@ -29,7 +29,7 @@ Proyecto Spring Boot, configuración MySQL con variables de entorno, Flyway, ent
 La V1 ya usa `productos.stock` (cantidad, D-017). Las tablas de pedidos y pagos se crean en la Etapa 12.
 - ✅ 4.1 Proyecto Spring Boot (Java 25, Spring Boot 4.1, configuración por variables de entorno)
 - ✅ 4.2 MySQL local: base, usuario y conexión
-- ⬜ 4.3 Migración V1 con el esquema inicial
+- ✅ 4.3 Migración V1 con el esquema inicial
 - ⬜ 4.4 Perfumería de ejemplo (V2)
 - ⬜ 4.5 Entidades JPA y enums
 - ⬜ 4.6 Repositorios y test de filtrado por perfumería

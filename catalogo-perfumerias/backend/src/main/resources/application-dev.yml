@@ -1,0 +1,6 @@
+# Perfil de desarrollo: se activa con -Dspring-boot.run.profiles=dev.
+# Solo cambia lo que difiere de application.yml.
+spring:
+  flyway:
+    # Además del esquema, carga los datos de demo (D-020). Sin este perfil no se cargan.
+    locations: classpath:db/migration,classpath:db/demo

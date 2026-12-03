@@ -87,4 +87,5 @@ Soy desarrollador junior/intermedio y estoy aprendiendo. Actuá como desarrollad
 ## Comandos
 - MySQL local: servicio `MySQL84` (`Start-Service MySQL84`); preparación inicial en docs/mysql-local.md
 - Backend (desde backend/): ./mvnw spring-boot:run | ./mvnw test — necesita DB_URL, DB_USUARIO y DB_CONTRASENA (variables de entorno o backend/.env)
+- Backend con datos de demo (D-020): ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev" — admins admin@lumiere.test y admin@ambar.test, contraseña demo1234
 - Frontend: npm run dev | npm test

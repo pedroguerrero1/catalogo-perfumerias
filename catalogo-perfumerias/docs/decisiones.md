@@ -213,3 +213,13 @@ Formato:
   3. MySQL con Docker (docker compose) o MySQL Server instalado en la máquina.
 - **Decisión**: Java 25 LTS (Eclipse Temurin) con Spring Boot 4.1, y MySQL Server 8.4 LTS instalado localmente, sin Docker por ahora. Las credenciales locales van en `backend/.env` (en `.gitignore`), que Spring lee con `spring.config.import`; en producción son variables de entorno.
 - **Por qué**: ambas son versiones LTS con soporte largo. Instalar MySQL directamente es lo más simple para empezar; docker compose se reevalúa en la Etapa 14. Sin Docker no se usa Testcontainers: los tests que necesitan base corren contra una base `catalogo_test` en el MySQL local.
+
+## D-020 — Datos de demo solo en desarrollo
+- **Estado**: decidida (Etapa 4)
+- **Contexto**: las migraciones de Flyway corren en todos los ambientes. Unos datos de demo en `db/migration` crearían en producción perfumerías de ejemplo y un usuario admin con contraseña conocida (su hash está en Git).
+- **Alternativas**:
+  1. Migración `V2` en `db/migration`: la demo llega a producción y hay que limpiarla a mano.
+  2. Migración versionada en otra carpeta: su número choca con el de las migraciones reales del esquema (dos `V2` en desarrollo).
+  3. Migración repetible en otra carpeta, activada por perfil.
+- **Decisión**: los datos de demo van en `db/demo/R__datos_demo.sql`, idempotente (`INSERT ... ON DUPLICATE KEY UPDATE` sobre las claves `UNIQUE`). El perfil `dev` (`application-dev.yml`) agrega `classpath:db/demo` a `spring.flyway.locations`. Sin el perfil (producción y tests) no se cargan. Contiene 2 perfumerías con un admin cada una (contraseña `demo1234`) y sus categorías y tipos iniciales.
+- **Por qué**: producción queda limpia, la demo corre siempre después del esquema completo y crece con él, y no suma dependencias. Completa D-010: la perfumería del cliente real se carga con su propio script en el deploy.

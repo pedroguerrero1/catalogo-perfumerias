@@ -85,6 +85,6 @@ Soy desarrollador junior/intermedio y estoy aprendiendo. Actuá como desarrollad
 - Probar lógica de negocio, validaciones, permisos y aislamiento entre perfumerías. No probar getters/setters ni código trivial.
 
 ## Comandos
-(completar cuando exista el proyecto)
-- Backend: ./mvnw spring-boot:run | ./mvnw test
+- MySQL local: servicio `MySQL84` (`Start-Service MySQL84`); preparación inicial en docs/mysql-local.md
+- Backend (desde backend/): ./mvnw spring-boot:run | ./mvnw test — necesita DB_URL, DB_USUARIO y DB_CONTRASENA (variables de entorno o backend/.env)
 - Frontend: npm run dev | npm test

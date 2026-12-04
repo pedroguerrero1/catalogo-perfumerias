@@ -32,7 +32,7 @@ La V1 ya usa `productos.stock` (cantidad, D-017). Las tablas de pedidos y pagos 
 - ✅ 4.3 Migración V1 con el esquema inicial
 - ✅ 4.4 Datos de demo (perfil dev, D-020)
 - ✅ 4.5 Entidades JPA y enums
-- ⬜ 4.6 Repositorios y test de filtrado por perfumería
+- ✅ 4.6 Repositorios y test de filtrado por perfumería
 
 ### ⬜ Etapa 5 — Lógica de negocio
 Services + tests, DTOs, mappers, validaciones.

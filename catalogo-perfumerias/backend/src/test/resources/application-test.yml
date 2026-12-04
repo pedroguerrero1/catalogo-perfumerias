@@ -1,0 +1,6 @@
+# Perfil de tests: se activa con @ActiveProfiles("test").
+# Los tests usan su propia base (D-019) para no tocar los datos de desarrollo
+# ni chocar con los datos de demo que el perfil dev aplica en catalogo_perfumerias (D-020).
+spring:
+  datasource:
+    url: ${DB_URL_TEST:jdbc:mysql://localhost:3306/catalogo_test}

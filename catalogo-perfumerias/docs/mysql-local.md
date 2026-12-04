@@ -29,5 +29,9 @@ Spring lee `DB_URL`, `DB_USUARIO` y `DB_CONTRASENA`. Pueden venir de:
 
 La contraseña se carga como variable de entorno, no en archivos:
 ```powershell
-$env:DB_CONTRASENA = "..."   # solo para esta terminal
+$env:DB_CONTRASENA = '...'   # solo para esta terminal
 ```
+
+## 4. Qué base usa cada cosa
+- La app (`spring-boot:run`) usa `catalogo_perfumerias`. En local se corre siempre con el perfil `dev`: esa base tiene aplicados los datos de demo (D-020) y, sin el perfil, Flyway falla con "applied migration not resolved locally".
+- Los tests usan el perfil `test` (`src/test/resources/application-test.yml`) y la base `catalogo_test`. Se puede cambiar con la variable `DB_URL_TEST`.

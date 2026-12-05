@@ -12,4 +12,10 @@ public interface TipoProductoRepository extends JpaRepository<TipoProducto, Long
     List<TipoProducto> findByPerfumeriaIdOrderByNombreAsc(Long perfumeriaId);
 
     Optional<TipoProducto> findByIdAndPerfumeriaId(Long id, Long perfumeriaId);
+
+    // Nombre repetido en la perfumería → 409, sin distinguir mayúsculas ni tildes (ver MarcaRepository).
+    boolean existsByPerfumeriaIdAndNombre(Long perfumeriaId, String nombre);
+
+    // Para editar: excluye al propio tipo.
+    boolean existsByPerfumeriaIdAndNombreAndIdNot(Long perfumeriaId, String nombre, Long id);
 }

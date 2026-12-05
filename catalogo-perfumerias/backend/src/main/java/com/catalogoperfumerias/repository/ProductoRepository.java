@@ -18,4 +18,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     // Eliminar una marca con productos → 409 (D-009). El service ya verificó que la marca es de la perfumería.
     boolean existsByMarcaId(Long marcaId);
+
+    // Ídem para tipos de producto.
+    boolean existsByTipoProductoId(Long tipoProductoId);
 }

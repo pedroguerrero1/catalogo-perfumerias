@@ -223,3 +223,21 @@ Formato:
   3. Migración repetible en otra carpeta, activada por perfil.
 - **Decisión**: los datos de demo van en `db/demo/R__datos_demo.sql`, idempotente (`INSERT ... ON DUPLICATE KEY UPDATE` sobre las claves `UNIQUE`). El perfil `dev` (`application-dev.yml`) agrega `classpath:db/demo` a `spring.flyway.locations`. Sin el perfil (producción y tests) no se cargan. Contiene 2 perfumerías con un admin cada una (contraseña `demo1234`) y sus categorías y tipos iniciales.
 - **Por qué**: producción queda limpia, la demo corre siempre después del esquema completo y crece con él, y no suma dependencias. Completa D-010: la perfumería del cliente real se carga con su propio script en el deploy.
+
+## D-021 — Cómo reciben los services la perfumería
+- **Estado**: decidida (Etapa 5)
+- **Contexto**: los services del panel filtran todo por perfumería, pero Spring Security llega recién en la Etapa 7. Hay que decidir de dónde sacan el `perfumeriaId`.
+- **Alternativas**:
+  1. Parámetro explícito: cada método recibe `Long perfumeriaId` (ej. `marcaService.obtener(id, perfumeriaId)`). El controller lo obtiene de `UsuarioActual` (D-002).
+  2. El service lee el usuario autenticado del `SecurityContext`. Menos parámetros; ata el service a Spring Security y los tests unitarios tienen que simular un usuario logueado.
+- **Decisión**: opción 1. El `perfumeriaId` nunca sale del request: en el panel lo pone el controller desde el usuario autenticado; en el catálogo público, desde la perfumería encontrada por slug.
+- **Por qué**: el service queda independiente de la seguridad y el aislamiento se prueba directo: se llama con la perfumería B y se espera 404. La regla "la perfumería sale del usuario autenticado" se cumple en un único lugar del controller.
+
+## D-022 — DTOs y mappers
+- **Estado**: decidida (Etapa 5)
+- **Contexto**: las entidades nunca salen de la API; hace falta convertir entre entidades y DTOs de request y response.
+- **Alternativas**:
+  1. MapStruct: genera los mappers en compilación. Dependencia nueva y código generado difícil de seguir.
+  2. Mappers a mano: un `@Component` por entidad (`MarcaMapper`) con métodos `aResponse` y `aEntidad`/`actualizar`.
+- **Decisión**: opción 2. DTOs como `record` de Java: `MarcaRequestDTO` (crear y editar, si los campos coinciden) y `MarcaResponseDTO`. Las anotaciones de Bean Validation van en los DTOs de request, con los largos de la V1; se prueban con `@WebMvcTest` en la Etapa 6.
+- **Por qué**: con cinco entidades los mappers a mano son pocas líneas, se leen y se depuran sin magia, y no suman dependencias. Los records son inmutables y sin getters/setters escritos a mano.

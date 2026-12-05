@@ -39,7 +39,7 @@ Services + tests, DTOs, mappers, validaciones.
 Los services reciben el `perfumeriaId` como parámetro (D-021); DTOs como records y mappers a mano (D-022).
 Fuera de esta etapa: listado público con filtros (Etapa 9), imágenes (Etapa 11), "producto con pedidos → 409" (Etapa 12), `@RestControllerAdvice` (Etapa 6).
 - ✅ 5.1 Excepciones propias (404 y 409) y decisiones D-021 y D-022
-- ⬜ 5.2 Marcas: DTOs, mapper, service y tests
+- ✅ 5.2 Marcas: DTOs, mapper, service y tests
 - ⬜ 5.3 Tipos de producto: DTOs, mapper, service y tests
 - ⬜ 5.4 Generador de slugs (D-014) y tests
 - ⬜ 5.5 Categorías: DTOs, mapper, service y tests
@@ -58,6 +58,7 @@ Proyecto Next.js (D-001), arquitectura, routing, servicios de API.
 
 ### ⬜ Etapa 9 — Catálogo público
 Listado, filtros, búsqueda, paginación, detalle, SEO básico por página.
+La búsqueda no distingue mayúsculas ni tildes ("DIOR" encuentra "Dior", "lancome" encuentra "Lancôme") y acepta texto parcial ("sauv" encuentra "Sauvage"). Lo resuelve la collation `ai_ci` (D-015); se cubre con un test de repositorio contra MySQL.
 
 ### ⬜ Etapa 10 — Panel administrativo
 CRUD de productos, marcas y categorías; stock; configuración de la perfumería.

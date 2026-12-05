@@ -14,4 +14,10 @@ public interface MarcaRepository extends JpaRepository<Marca, Long> {
 
     // Vacío si la marca no existe o es de otra perfumería: el service responde 404 en los dos casos (D-013).
     Optional<Marca> findByIdAndPerfumeriaId(Long id, Long perfumeriaId);
+
+    // Nombre repetido en la perfumería → 409. La collation ai_ci hace que "Dior" y "dior" cuenten como iguales (D-015).
+    boolean existsByPerfumeriaIdAndNombre(Long perfumeriaId, String nombre);
+
+    // Para editar: excluye a la propia marca.
+    boolean existsByPerfumeriaIdAndNombreAndIdNot(Long perfumeriaId, String nombre, Long id);
 }

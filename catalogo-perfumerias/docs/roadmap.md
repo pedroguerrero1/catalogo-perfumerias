@@ -41,7 +41,7 @@ Fuera de esta etapa: listado público con filtros (Etapa 9), imágenes (Etapa 11
 - ✅ 5.1 Excepciones propias (404 y 409) y decisiones D-021 y D-022
 - ✅ 5.2 Marcas: DTOs, mapper, service y tests
 - ✅ 5.3 Tipos de producto: DTOs, mapper, service y tests
-- ⬜ 5.4 Generador de slugs (D-014) y tests
+- ✅ 5.4 Generador de slugs (D-014) y tests
 - ⬜ 5.5 Categorías: DTOs, mapper, service y tests
 - ⬜ 5.6 Productos: crear, editar y eliminar, con validación de relaciones (D-013)
 - ⬜ 5.7 Productos: cambios rápidos de stock, precio y activo

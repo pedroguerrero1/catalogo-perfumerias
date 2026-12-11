@@ -15,4 +15,12 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
 
     // Página pública de categoría: el slug es único por perfumería, no global (D-014).
     Optional<Categoria> findByPerfumeriaIdAndSlug(Long perfumeriaId, String slug);
+
+    // Nombre repetido en la perfumería → 409 (ver MarcaRepository).
+    boolean existsByPerfumeriaIdAndNombre(Long perfumeriaId, String nombre);
+
+    boolean existsByPerfumeriaIdAndNombreAndIdNot(Long perfumeriaId, String nombre, Long id);
+
+    // Para que GeneradorSlug elija un slug libre en la perfumería (D-014).
+    boolean existsByPerfumeriaIdAndSlug(Long perfumeriaId, String slug);
 }

@@ -1,7 +1,10 @@
 package com.catalogoperfumerias.service;
 
+import com.catalogoperfumerias.dto.ActivoRequestDTO;
+import com.catalogoperfumerias.dto.PrecioRequestDTO;
 import com.catalogoperfumerias.dto.ProductoRequestDTO;
 import com.catalogoperfumerias.dto.ProductoResponseDTO;
+import com.catalogoperfumerias.dto.StockRequestDTO;
 import com.catalogoperfumerias.entity.Categoria;
 import com.catalogoperfumerias.entity.Marca;
 import com.catalogoperfumerias.entity.Producto;
@@ -78,6 +81,31 @@ public class ProductoService {
         // Primero las relaciones: si alguna no es de la perfumería, el 404 sale antes de tocar el producto.
         asignarRelaciones(producto, request, perfumeriaId);
         productoMapper.actualizar(producto, request);
+        return productoMapper.aResponse(producto);
+    }
+
+    // Cambios rápidos desde la grilla del panel: un solo dato, sin mandar el formulario completo.
+
+    /** Guarda la cantidad que cargó el admin, no un incremento (D-017). */
+    @Transactional
+    public ProductoResponseDTO cambiarStock(Long id, StockRequestDTO request, Long perfumeriaId) {
+        Producto producto = buscar(id, perfumeriaId);
+        producto.setStock(request.stock());
+        return productoMapper.aResponse(producto);
+    }
+
+    @Transactional
+    public ProductoResponseDTO cambiarPrecio(Long id, PrecioRequestDTO request, Long perfumeriaId) {
+        Producto producto = buscar(id, perfumeriaId);
+        producto.setPrecio(request.precio());
+        return productoMapper.aResponse(producto);
+    }
+
+    /** false lo oculta del catálogo público sin borrarlo (D-009). */
+    @Transactional
+    public ProductoResponseDTO cambiarActivo(Long id, ActivoRequestDTO request, Long perfumeriaId) {
+        Producto producto = buscar(id, perfumeriaId);
+        producto.setActivo(request.activo());
         return productoMapper.aResponse(producto);
     }
 

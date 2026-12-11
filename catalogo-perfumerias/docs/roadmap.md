@@ -44,7 +44,7 @@ Fuera de esta etapa: listado público con filtros (Etapa 9), imágenes (Etapa 11
 - ✅ 5.4 Generador de slugs (D-014) y tests
 - ✅ 5.5 Categorías: DTOs, mapper, service y tests
 - ✅ 5.6 Productos: crear, editar y eliminar, con validación de relaciones (D-013)
-- ⬜ 5.7 Productos: cambios rápidos de stock, precio y activo
+- ✅ 5.7 Productos: cambios rápidos de stock, precio y activo
 - ⬜ 5.8 Perfumería: configuración del panel y lectura pública por slug
 
 ### ⬜ Etapa 6 — API REST

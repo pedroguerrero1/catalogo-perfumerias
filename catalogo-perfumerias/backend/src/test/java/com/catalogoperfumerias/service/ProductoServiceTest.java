@@ -1,7 +1,10 @@
 package com.catalogoperfumerias.service;
 
+import com.catalogoperfumerias.dto.ActivoRequestDTO;
+import com.catalogoperfumerias.dto.PrecioRequestDTO;
 import com.catalogoperfumerias.dto.ProductoRequestDTO;
 import com.catalogoperfumerias.dto.ProductoResponseDTO;
+import com.catalogoperfumerias.dto.StockRequestDTO;
 import com.catalogoperfumerias.entity.Categoria;
 import com.catalogoperfumerias.entity.Genero;
 import com.catalogoperfumerias.entity.Marca;
@@ -177,6 +180,44 @@ class ProductoServiceTest {
         }
     }
 
+    @Nested
+    class CambiosRapidos {
+
+        private Producto producto;
+
+        @BeforeEach
+        void productoDeLaPerfumeriaA() {
+            producto = producto(50L, "Sauvage", "dior-sauvage-edp-100ml");
+            when(productoRepository.findByIdAndPerfumeriaId(50L, PERFUMERIA_A)).thenReturn(Optional.of(producto));
+        }
+
+        @Test
+        void cambiarStockGuardaLaCantidadNuevaYNadaMas() {
+            ProductoResponseDTO respuesta = productoService.cambiarStock(50L, new StockRequestDTO(0), PERFUMERIA_A);
+
+            assertThat(respuesta.stock()).isZero();
+            assertThat(respuesta.precio()).isEqualByComparingTo("150000.50");
+            assertThat(respuesta.activo()).isTrue(); // sin stock no es lo mismo que inactivo (D-009)
+        }
+
+        @Test
+        void cambiarPrecioGuardaElPrecioNuevoYNadaMas() {
+            ProductoResponseDTO respuesta =
+                    productoService.cambiarPrecio(50L, new PrecioRequestDTO(new BigDecimal("175000.00")), PERFUMERIA_A);
+
+            assertThat(respuesta.precio()).isEqualByComparingTo("175000.00");
+            assertThat(respuesta.stock()).isEqualTo(5);
+        }
+
+        @Test
+        void cambiarActivoOcultaElProductoSinBorrarlo() {
+            ProductoResponseDTO respuesta = productoService.cambiarActivo(50L, new ActivoRequestDTO(false), PERFUMERIA_A);
+
+            assertThat(respuesta.activo()).isFalse();
+            verify(productoRepository, never()).delete(any());
+        }
+    }
+
     @Test
     void eliminarBorraElProductoDeLaPerfumeria() {
         Producto producto = producto(50L, "Sauvage", "dior-sauvage-edp-100ml");
@@ -272,6 +313,25 @@ class ProductoServiceTest {
                 assertThatThrownBy(() -> productoService.eliminar(50L, PERFUMERIA_B))
                         .isInstanceOf(RecursoNoEncontradoException.class);
                 verify(productoRepository, never()).delete(any());
+            }
+
+            @Test
+            void cambiarStockLanzaNoEncontrado() {
+                assertThatThrownBy(() -> productoService.cambiarStock(50L, new StockRequestDTO(0), PERFUMERIA_B))
+                        .isInstanceOf(RecursoNoEncontradoException.class);
+            }
+
+            @Test
+            void cambiarPrecioLanzaNoEncontrado() {
+                assertThatThrownBy(() -> productoService.cambiarPrecio(
+                        50L, new PrecioRequestDTO(BigDecimal.ONE), PERFUMERIA_B))
+                        .isInstanceOf(RecursoNoEncontradoException.class);
+            }
+
+            @Test
+            void cambiarActivoLanzaNoEncontrado() {
+                assertThatThrownBy(() -> productoService.cambiarActivo(50L, new ActivoRequestDTO(false), PERFUMERIA_B))
+                        .isInstanceOf(RecursoNoEncontradoException.class);
             }
         }
     }

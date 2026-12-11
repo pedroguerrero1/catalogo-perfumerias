@@ -1,0 +1,98 @@
+package com.catalogoperfumerias.exception;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Convierte las excepciones en respuestas con el mismo formato, ProblemDetail (RFC 9457, D-023):
+ * {type, title, status, detail, instance} y, en las validaciones, "errores" con campo → mensaje.
+ *
+ * Extiende ResponseEntityExceptionHandler: la clase base ya traduce a ProblemDetail los errores
+ * propios de Spring MVC (método no permitido, ruta inexistente, tipo de contenido no soportado...).
+ * Acá se agregan las excepciones del proyecto y se cambian los mensajes que ve el usuario.
+ */
+@RestControllerAdvice
+public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ManejadorGlobalErrores.class);
+
+    /** No existe o es de otra perfumería: el mismo 404 en los dos casos (D-013). */
+    @ExceptionHandler(RecursoNoEncontradoException.class)
+    public ProblemDetail manejarNoEncontrado(RecursoNoEncontradoException ex) {
+        return problema(HttpStatus.NOT_FOUND, "Recurso no encontrado", ex.getMessage());
+    }
+
+    @ExceptionHandler(ConflictoException.class)
+    public ProblemDetail manejarConflicto(ConflictoException ex) {
+        return problema(HttpStatus.CONFLICT, "Conflicto con los datos existentes", ex.getMessage());
+    }
+
+    /**
+     * La base rechazó la operación por una restricción (UNIQUE, FK). Los services validan antes, así que
+     * llegar acá es un caso borde, como dos altas simultáneas que generan el mismo slug.
+     * El mensaje de MySQL no se devuelve: expone tablas y restricciones.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail manejarIntegridad(DataIntegrityViolationException ex) {
+        log.warn("Restricción de la base violada: {}", ex.getMostSpecificCause().getMessage());
+        return problema(HttpStatus.CONFLICT, "Conflicto con los datos existentes",
+                "La operación choca con otro registro. Revisá los datos e intentá de nuevo");
+    }
+
+    /** Red de seguridad: un error no previsto es un 500 sin detalles internos; el detalle va al log. */
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail manejarErrorInesperado(Exception ex) {
+        log.error("Error no controlado", ex);
+        return problema(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno",
+                "Ocurrió un error inesperado. Intentá de nuevo más tarde");
+    }
+
+    /** @Valid falló: un 400 con todos los campos inválidos, para que el formulario los marque de una vez. */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+                                                                  HttpHeaders headers,
+                                                                  HttpStatusCode status,
+                                                                  WebRequest request) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+            // Si un campo falla dos reglas (ej. vacío y largo), alcanza con el primer mensaje.
+            errores.putIfAbsent(error.getField(), error.getDefaultMessage());
+        }
+        ProblemDetail problema = problema(HttpStatus.BAD_REQUEST, "Datos inválidos",
+                "La petición tiene campos inválidos");
+        problema.setProperty("errores", errores);
+        return ResponseEntity.badRequest().body(problema);
+    }
+
+    /** JSON mal formado o un valor que no se puede convertir, como un género que no existe. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+                                                                  HttpHeaders headers,
+                                                                  HttpStatusCode status,
+                                                                  WebRequest request) {
+        return ResponseEntity.badRequest().body(problema(HttpStatus.BAD_REQUEST, "Cuerpo de la petición inválido",
+                "El cuerpo no es un JSON válido o tiene un valor con un formato incorrecto"));
+    }
+
+    private static ProblemDetail problema(HttpStatus status, String titulo, String detalle) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(status, detalle);
+        problema.setTitle(titulo);
+        return problema;
+    }
+}

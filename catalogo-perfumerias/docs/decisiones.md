@@ -241,3 +241,17 @@ Formato:
   2. Mappers a mano: un `@Component` por entidad (`MarcaMapper`) con métodos `aResponse` y `aEntidad`/`actualizar`.
 - **Decisión**: opción 2. DTOs como `record` de Java: `MarcaRequestDTO` (crear y editar, si los campos coinciden) y `MarcaResponseDTO`. Las anotaciones de Bean Validation van en los DTOs de request, con los largos de la V1; se prueban con `@WebMvcTest` en la Etapa 6.
 - **Por qué**: con cinco entidades los mappers a mano son pocas líneas, se leen y se depuran sin magia, y no suman dependencias. Los records son inmutables y sin getters/setters escritos a mano.
+
+## D-023 — Formato de los errores de la API
+- **Estado**: decidida (Etapa 6)
+- **Contexto**: todos los errores tienen que llegar con el mismo formato, para que el frontend los muestre sin casos especiales.
+- **Alternativas**:
+  1. `ProblemDetail` (RFC 9457), que ya trae Spring: `{type, title, status, detail, instance}` con `Content-Type: application/problem+json`.
+  2. DTO propio (`ErrorResponseDTO` con status, mensaje, errores y fecha). Nombres a medida; reinventa un estándar.
+- **Decisión**: opción 1. Un `@RestControllerAdvice` (`ManejadorGlobalErrores`) que extiende `ResponseEntityExceptionHandler`:
+  - `RecursoNoEncontradoException` → 404; `ConflictoException` → 409.
+  - Validación → 400 con la propiedad extra `errores` (campo → primer mensaje).
+  - JSON mal formado o valor inválido → 400.
+  - `DataIntegrityViolationException` → 409 con un texto genérico, sin el mensaje de MySQL.
+  - Cualquier otra excepción → 500 genérico; el detalle va solo al log.
+- **Por qué**: es un estándar que Spring, Swagger y los clientes HTTP ya entienden, y no suma dependencias. Extender `ResponseEntityExceptionHandler` hace que los errores propios de Spring MVC (405, 415, ruta inexistente) salgan con el mismo formato sin escribirlos a mano. Los mensajes de la base y los stack traces nunca se devuelven: revelan tablas, restricciones y código.

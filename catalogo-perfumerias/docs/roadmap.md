@@ -47,11 +47,19 @@ Fuera de esta etapa: listado público con filtros (Etapa 9), imágenes (Etapa 11
 - ✅ 5.7 Productos: cambios rápidos de stock, precio y activo
 - ✅ 5.8 Perfumería: configuración del panel y lectura pública por slug
 
-### ⬜ Etapa 6 — API REST
+### 🟡 Etapa 6 — API REST
 Controllers + tests, manejo global de errores, Swagger.
+Errores con `ProblemDetail` (D-023). La seguridad mínima se adelanta (D-024): los controllers del panel reciben `UsuarioActual` y se prueban con `@WebMvcTest`; hasta la Etapa 7 `/api/admin/**` responde 401 porque todavía no hay login.
+- ✅ 6.1 Manejo global de errores con `ProblemDetail` (D-023) y su test
+- ⬜ 6.2 Seguridad mínima: Spring Security, `UsuarioActual` y reglas por ruta (D-024)
+- ⬜ 6.3 Marcas y tipos de producto: controllers del panel y tests
+- ⬜ 6.4 Categorías: controller del panel y tests
+- ⬜ 6.5 Productos: controller del panel (CRUD, paginación y cambios rápidos) y tests
+- ⬜ 6.6 Perfumería: configuración del panel y endpoint público por slug, con tests
+- ⬜ 6.7 Swagger / OpenAPI con springdoc (D-012)
 
 ### ⬜ Etapa 7 — Seguridad y multi-tenant
-Spring Security, login, roles, JWT si corresponde, aislamiento por perfumería + tests de aislamiento.
+Login con JWT (D-002): `POST /api/auth/login`, contraseñas con BCrypt, `JwtFiltro` que completa `UsuarioActual` desde el token, CORS para el frontend. Las reglas por ruta y `UsuarioActual` ya vienen de la Etapa 6 (D-024). Tests de login, token inválido o vencido, y aislamiento entre perfumerías de punta a punta.
 
 ### ⬜ Etapa 8 — Base del frontend
 Proyecto Next.js (D-001), arquitectura, routing, servicios de API.

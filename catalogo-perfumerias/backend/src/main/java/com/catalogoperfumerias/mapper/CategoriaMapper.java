@@ -20,11 +20,6 @@ public class CategoriaMapper {
      */
     public void actualizar(Categoria categoria, CategoriaRequestDTO request) {
         categoria.setNombre(request.nombre().strip());
-        categoria.setDescripcion(textoOpcional(request.descripcion()));
-    }
-
-    /** "   " o null → null: una descripción en blanco no es una descripción. */
-    private static String textoOpcional(String texto) {
-        return texto == null || texto.isBlank() ? null : texto.strip();
+        categoria.setDescripcion(Textos.opcional(request.descripcion()));
     }
 }

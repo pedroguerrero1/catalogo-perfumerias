@@ -49,14 +49,9 @@ public class ProductoMapper {
         producto.setMililitros(request.mililitros());
         producto.setPrecio(request.precio());
         producto.setStock(request.stock());
-        producto.setDescripcion(textoOpcional(request.descripcion()));
-        producto.setNotasSalida(textoOpcional(request.notasSalida()));
-        producto.setNotasCorazon(textoOpcional(request.notasCorazon()));
-        producto.setNotasFondo(textoOpcional(request.notasFondo()));
-    }
-
-    /** "   " o null → null (igual que en CategoriaMapper). */
-    private static String textoOpcional(String texto) {
-        return texto == null || texto.isBlank() ? null : texto.strip();
+        producto.setDescripcion(Textos.opcional(request.descripcion()));
+        producto.setNotasSalida(Textos.opcional(request.notasSalida()));
+        producto.setNotasCorazon(Textos.opcional(request.notasCorazon()));
+        producto.setNotasFondo(Textos.opcional(request.notasFondo()));
     }
 }

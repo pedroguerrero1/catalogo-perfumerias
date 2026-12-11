@@ -1,7 +1,7 @@
 # Roadmap
 
 Estado: ⬜ pendiente · 🟡 en curso · ✅ terminado
-Etapa actual: **5**
+Etapa actual: **6**
 
 ## Fase de diseño (en el chat, sin código)
 
@@ -34,7 +34,7 @@ La V1 ya usa `productos.stock` (cantidad, D-017). Las tablas de pedidos y pagos 
 - ✅ 4.5 Entidades JPA y enums
 - ✅ 4.6 Repositorios y test de filtrado por perfumería
 
-### 🟡 Etapa 5 — Lógica de negocio
+### ✅ Etapa 5 — Lógica de negocio
 Services + tests, DTOs, mappers, validaciones.
 Los services reciben el `perfumeriaId` como parámetro (D-021); DTOs como records y mappers a mano (D-022).
 Fuera de esta etapa: listado público con filtros (Etapa 9), imágenes (Etapa 11), "producto con pedidos → 409" (Etapa 12), `@RestControllerAdvice` (Etapa 6).
@@ -45,7 +45,7 @@ Fuera de esta etapa: listado público con filtros (Etapa 9), imágenes (Etapa 11
 - ✅ 5.5 Categorías: DTOs, mapper, service y tests
 - ✅ 5.6 Productos: crear, editar y eliminar, con validación de relaciones (D-013)
 - ✅ 5.7 Productos: cambios rápidos de stock, precio y activo
-- ⬜ 5.8 Perfumería: configuración del panel y lectura pública por slug
+- ✅ 5.8 Perfumería: configuración del panel y lectura pública por slug
 
 ### ⬜ Etapa 6 — API REST
 Controllers + tests, manejo global de errores, Swagger.

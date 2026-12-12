@@ -85,7 +85,9 @@ Soy desarrollador junior/intermedio y estoy aprendiendo. Actuá como desarrollad
 - Probar lógica de negocio, validaciones, permisos y aislamiento entre perfumerías. No probar getters/setters ni código trivial.
 
 ## Comandos
-- MySQL local: servicio `MySQL84` (`Start-Service MySQL84`); preparación inicial en docs/mysql-local.md
-- Backend (desde backend/): ./mvnw spring-boot:run | ./mvnw test — necesita DB_URL, DB_USUARIO y DB_CONTRASENA (variables de entorno o backend/.env); los tests usan el perfil test y la base catalogo_test
-- Backend con datos de demo (D-020): ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev" — admins admin@lumiere.test y admin@ambar.test, contraseña demo1234
+- MySQL local: servicio `MySQL84`, arranca solo con Windows (`Start-Service MySQL84` necesita PowerShell como administrador); preparación inicial en docs/mysql-local.md
+- Backend (desde backend/) necesita DB_URL, DB_USUARIO y DB_CONTRASENA (variables de entorno o backend/.env)
+- Levantar en desarrollo local, siempre con el perfil dev (D-020): ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev" — carga los datos de demo: admins admin@lumiere.test y admin@ambar.test, contraseña demo1234
+  - Sin el perfil falla con "Detected applied migration not resolved locally: datos demo": la base local ya tiene la demo aplicada y sin dev Flyway no ve db/demo. No se arregla ignorando migraciones faltantes en la configuración, porque ese chequeo protege a producción.
+- Tests: ./mvnw test — usan el perfil test y la base catalogo_test
 - Frontend: npm run dev | npm test

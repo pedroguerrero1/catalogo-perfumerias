@@ -51,7 +51,7 @@ Fuera de esta etapa: listado público con filtros (Etapa 9), imágenes (Etapa 11
 Controllers + tests, manejo global de errores, Swagger.
 Errores con `ProblemDetail` (D-023). La seguridad mínima se adelanta (D-024): los controllers del panel reciben `UsuarioActual` y se prueban con `@WebMvcTest`; hasta la Etapa 7 `/api/admin/**` responde 401 porque todavía no hay login.
 - ✅ 6.1 Manejo global de errores con `ProblemDetail` (D-023) y su test
-- ⬜ 6.2 Seguridad mínima: Spring Security, `UsuarioActual` y reglas por ruta (D-024)
+- ✅ 6.2 Seguridad mínima: Spring Security, `UsuarioActual` y reglas por ruta (D-024)
 - ⬜ 6.3 Marcas y tipos de producto: controllers del panel y tests
 - ⬜ 6.4 Categorías: controller del panel y tests
 - ⬜ 6.5 Productos: controller del panel (CRUD, paginación y cambios rápidos) y tests

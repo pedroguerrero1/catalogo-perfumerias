@@ -255,3 +255,18 @@ Formato:
   - `DataIntegrityViolationException` → 409 con un texto genérico, sin el mensaje de MySQL.
   - Cualquier otra excepción → 500 genérico; el detalle va solo al log.
 - **Por qué**: es un estándar que Spring, Swagger y los clientes HTTP ya entienden, y no suma dependencias. Extender `ResponseEntityExceptionHandler` hace que los errores propios de Spring MVC (405, 415, ruta inexistente) salgan con el mismo formato sin escribirlos a mano. Los mensajes de la base y los stack traces nunca se devuelven: revelan tablas, restricciones y código.
+
+## D-024 — Seguridad mínima antes del login
+- **Estado**: decidida (Etapa 6)
+- **Contexto**: los controllers del panel se escriben en la Etapa 6 y necesitan la perfumería del usuario autenticado (D-021), pero el login con JWT llega en la Etapa 7.
+- **Alternativas**:
+  1. Pasar el `perfumeriaId` en un header o parámetro temporal hasta tener login. Rompe la regla multi-tenant (la perfumería nunca sale del cliente) y obliga a reescribir los controllers y sus tests en la Etapa 7.
+  2. Dejar los controllers sin seguridad y agregarla toda en la Etapa 7. Los tests de permisos se escribirían después del código.
+  3. Adelantar la parte de Spring Security que no depende del login: reglas por ruta, `UsuarioActual` y respuestas 401/403.
+- **Decisión**: opción 3.
+  - `UsuarioActual` es un `record (usuarioId, perfumeriaId)` que se guarda como principal en el `SecurityContext`. Los controllers lo reciben con `@AuthenticationPrincipal`.
+  - `SecurityConfig`: sin estado, sin CSRF, sin formLogin ni httpBasic. `/api/publico/**` y `/api/auth/login` abiertos, `/api/admin/**` con `ROLE_ADMIN`, cualquier otra ruta autenticada (cerrada por defecto).
+  - El 401 (con `WWW-Authenticate: Bearer`) y el 403 se delegan al `HandlerExceptionResolver`, así salen como `ProblemDetail` desde `ManejadorGlobalErrores` (D-023).
+  - Se excluye `UserDetailsServiceAutoConfiguration`: el usuario en memoria de Spring Boot no se usa nunca.
+  - En los tests, `UsuarioDePrueba.admin(perfumeriaId)` simula lo que hará `JwtFiltro`.
+- **Por qué**: los controllers se escriben una sola vez, ya con la firma definitiva, y sus permisos se prueban junto con el código. Hasta la Etapa 7 nadie puede autenticarse, así que el panel responde 401: falla cerrado, nunca abierto. La Etapa 7 solo agrega el login, `JwtFiltro` y CORS, sin tocar los controllers.

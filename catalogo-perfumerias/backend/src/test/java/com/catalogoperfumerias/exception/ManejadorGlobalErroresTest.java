@@ -6,6 +6,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,8 +29,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Prueba el formato de error con un controller de prueba que lanza cada excepción.
  * Así el manejador se prueba una sola vez acá, y los tests de cada controller solo verifican el status.
+ *
+ * addFilters = false apaga los filtros de Spring Security: acá se prueba el formato de los errores,
+ * no el acceso. Los 401 y 403 se prueban en SecurityConfigTest.
  */
 @WebMvcTest(controllers = ManejadorGlobalErroresTest.ControladorDePrueba.class)
+@AutoConfigureMockMvc(addFilters = false)
 @Import(ManejadorGlobalErroresTest.ControladorDePrueba.class)
 class ManejadorGlobalErroresTest {
 

@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -41,6 +43,22 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictoException.class)
     public ProblemDetail manejarConflicto(ConflictoException ex) {
         return problema(HttpStatus.CONFLICT, "Conflicto con los datos existentes", ex.getMessage());
+    }
+
+    /**
+     * Sin autenticar o con credenciales inválidas. Llega desde SecurityConfig (el filtro de seguridad
+     * delega acá) para que el 401 tenga el mismo formato que el resto. El detalle es genérico a propósito:
+     * no dice si el token venció, está mal firmado o falta.
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail manejarNoAutenticado(AuthenticationException ex) {
+        return problema(HttpStatus.UNAUTHORIZED, "No autenticado", "Tenés que iniciar sesión para acceder");
+    }
+
+    /** Autenticado pero sin permiso para la ruta. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail manejarAccesoDenegado(AccessDeniedException ex) {
+        return problema(HttpStatus.FORBIDDEN, "Acceso denegado", "No tenés permiso para acceder a este recurso");
     }
 
     /**

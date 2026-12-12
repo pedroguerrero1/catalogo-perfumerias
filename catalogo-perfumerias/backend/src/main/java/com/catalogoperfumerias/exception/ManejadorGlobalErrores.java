@@ -12,13 +12,17 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -88,10 +92,41 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
                                                                   HttpStatusCode status,
                                                                   WebRequest request) {
         Map<String, String> errores = new LinkedHashMap<>();
-        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+        agregarErroresDeCampos(errores, ex.getBindingResult().getFieldErrors());
+        return datosInvalidos(errores);
+    }
+
+    /**
+     * Falló una regla sobre un parámetro del método, como @Max en ?tamanio= del listado paginado.
+     * Mismo 400 y mismo formato "errores" que el body: el frontend no distingue de dónde vino el error.
+     */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
+                                                                            HttpHeaders headers,
+                                                                            HttpStatusCode status,
+                                                                            WebRequest request) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        for (ParameterValidationResult resultado : ex.getParameterValidationResults()) {
+            if (resultado instanceof ParameterErrors erroresDeUnObjeto) {
+                // Un @Valid @RequestBody en un método que también valida parámetros: errores por campo.
+                agregarErroresDeCampos(errores, erroresDeUnObjeto.getFieldErrors());
+            } else {
+                String parametro = resultado.getMethodParameter().getParameterName();
+                resultado.getResolvableErrors().stream().findFirst()
+                        .ifPresent(error -> errores.putIfAbsent(parametro, error.getDefaultMessage()));
+            }
+        }
+        return datosInvalidos(errores);
+    }
+
+    private static void agregarErroresDeCampos(Map<String, String> errores, List<FieldError> erroresDeCampos) {
+        for (FieldError error : erroresDeCampos) {
             // Si un campo falla dos reglas (ej. vacío y largo), alcanza con el primer mensaje.
             errores.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
+    }
+
+    private static ResponseEntity<Object> datosInvalidos(Map<String, String> errores) {
         ProblemDetail problema = problema(HttpStatus.BAD_REQUEST, "Datos inválidos",
                 "La petición tiene campos inválidos");
         problema.setProperty("errores", errores);

@@ -1,6 +1,7 @@
 package com.catalogoperfumerias.exception;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.hamcrest.Matchers.containsString;
@@ -91,6 +93,16 @@ class ManejadorGlobalErroresTest {
     }
 
     @Test
+    void unParametroInvalidoResponde400ConElMismoFormatoDeErrores() throws Exception {
+        // Las reglas sobre @RequestParam (como ?tamanio= del listado paginado) salen igual que las del body.
+        mockMvc.perform(get("/prueba/parametro").param("cantidad", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Datos inválidos"))
+                .andExpect(jsonPath("$.errores.cantidad").value("La cantidad tiene que ser al menos 1"));
+    }
+
+    @Test
     void unJsonMalFormadoResponde400() throws Exception {
         mockMvc.perform(post("/prueba/validacion")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -145,6 +157,10 @@ class ManejadorGlobalErroresTest {
 
         @PostMapping("/validacion")
         void validacion(@Valid @RequestBody PedidoDePrueba pedido) {
+        }
+
+        @GetMapping("/parametro")
+        void parametro(@RequestParam @Min(value = 1, message = "La cantidad tiene que ser al menos 1") int cantidad) {
         }
     }
 }

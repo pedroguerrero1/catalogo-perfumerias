@@ -270,3 +270,16 @@ Formato:
   - Se excluye `UserDetailsServiceAutoConfiguration`: el usuario en memoria de Spring Boot no se usa nunca.
   - En los tests, `UsuarioDePrueba.admin(perfumeriaId)` simula lo que hará `JwtFiltro`.
 - **Por qué**: los controllers se escriben una sola vez, ya con la firma definitiva, y sus permisos se prueban junto con el código. Hasta la Etapa 7 nadie puede autenticarse, así que el panel responde 401: falla cerrado, nunca abierto. La Etapa 7 solo agrega el login, `JwtFiltro` y CORS, sin tocar los controllers.
+
+## D-025 — Paginación y orden de los listados
+- **Estado**: decidida (Etapa 6)
+- **Contexto**: el listado de productos del panel es paginado y ordenable, y lo mismo va a pasar con el catálogo público (Etapa 9). Hay que decidir qué parámetros acepta la API y qué JSON devuelve.
+- **Alternativas**:
+  1. `Pageable` de Spring Data como parámetro y `Page` como respuesta. Poco código, pero el cliente puede ordenar por cualquier propiedad (`sort=perfumeria.id`, o una que no existe y termina en 500) y pedir páginas enormes, salvo que se configuren límites aparte. El JSON de `Page` expone detalles internos y Spring Data desaconseja devolverlo así.
+  2. Parámetros explícitos validados y un DTO de página propio.
+- **Decisión**: opción 2.
+  - Parámetros: `pagina` (desde 0, `@Min(0)`), `tamanio` (de 1 a 100, por defecto 20) y `orden`, un enum con una lista cerrada (`OrdenProducto`: `NOMBRE`, `PRECIO_ASC`, `PRECIO_DESC`, `STOCK_ASC`, `RECIENTES`). Un valor fuera de la lista responde 400.
+  - Cada orden agrega el `id` como desempate, para que un producto no aparezca en dos páginas cuando hay valores repetidos.
+  - Respuesta: `PaginaResponseDTO<T>` con `contenido`, `pagina`, `tamanio`, `totalElementos` y `totalPaginas`.
+  - Los errores de parámetros salen con el mismo formato `errores` que los del body (D-023).
+- **Por qué**: todo lo que llega del cliente queda validado y acotado, el JSON es estable, está en español (D-005) y Swagger lo documenta con nombres claros. El catálogo público va a reutilizar `PaginaResponseDTO` con su propio enum de orden.

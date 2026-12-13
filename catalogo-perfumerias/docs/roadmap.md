@@ -55,7 +55,7 @@ Errores con `ProblemDetail` (D-023). La seguridad mínima se adelanta (D-024): l
 - ✅ 6.3 Marcas y tipos de producto: controllers del panel y tests
 - ✅ 6.4 Categorías: controller del panel y tests
 - ✅ 6.5 Productos: controller del panel (CRUD, paginación y cambios rápidos) y tests
-- ⬜ 6.6 Perfumería: configuración del panel y endpoint público por slug, con tests
+- ✅ 6.6 Perfumería: configuración del panel y endpoint público por slug, con tests
 - ⬜ 6.7 Swagger / OpenAPI con springdoc (D-012)
 
 ### ⬜ Etapa 7 — Seguridad y multi-tenant

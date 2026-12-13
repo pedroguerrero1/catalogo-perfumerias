@@ -131,6 +131,7 @@ Formato:
   - `io.jsonwebtoken:jjwt` — generar y validar JWT (D-002).
   - `com.cloudinary:cloudinary-http5` — subir y borrar imágenes en Cloudinary (D-003).
   - `com.mercadopago:sdk-java` — crear preferencias de Checkout Pro y consultar pagos (D-016).
+  - `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.2.0 — documentación OpenAPI y Swagger UI generadas desde los controllers (D-026). Se fija la 3.2.0 porque está compilada contra Spring Boot 4.1.2, la misma versión del proyecto; la 3.3.0 ya apunta a Spring Boot 4.2.
 - **Por qué**: cada una resuelve una decisión ya tomada y evita implementar a mano criptografía o un cliente HTTP.
 
 ## D-013 — Aislamiento de las relaciones entre tablas de una perfumería
@@ -283,3 +284,16 @@ Formato:
   - Respuesta: `PaginaResponseDTO<T>` con `contenido`, `pagina`, `tamanio`, `totalElementos` y `totalPaginas`.
   - Los errores de parámetros salen con el mismo formato `errores` que los del body (D-023).
 - **Por qué**: todo lo que llega del cliente queda validado y acotado, el JSON es estable, está en español (D-005) y Swagger lo documenta con nombres claros. El catálogo público va a reutilizar `PaginaResponseDTO` con su propio enum de orden.
+
+## D-026 — Documentación de la API con Swagger
+- **Estado**: decidida (Etapa 6)
+- **Contexto**: la API tiene que quedar documentada para el frontend y para mostrarla en el portfolio, sin escribir la documentación a mano ni dejar que se desactualice.
+- **Alternativas**:
+  1. *Cómo se documentan los errores*: un `@ApiResponse` por error en cada método (decenas de anotaciones repetidas), o un `OpenApiCustomizer` que agregue los errores que se deducen de la ruta.
+  2. *Dónde se sirve*: en todos los ambientes, o solo en desarrollo.
+- **Decisión**:
+  - springdoc genera el documento desde los controllers y los DTOs (D-012). `OpenApiConfig` agrega los datos generales y el esquema "Bearer JWT", que habilita el botón *Authorize* de Swagger UI.
+  - Un `OpenApiCustomizer` decide en un solo lugar por la ruta: `/api/admin/**` lleva el candado y los errores 401 y 403; un body, un parámetro de query o un `{id}` agregan el 400; una variable en la ruta agrega el 404. Todos los errores usan el esquema `Error` (el `ProblemDetail` de D-023, con `errores`).
+  - Lo que depende del negocio va con `@ApiResponse` en el controller: el 201 de las altas, el 409 de nombres repetidos o con productos, y el 404 de las relaciones de un producto (D-013). Las bajas usan `@ResponseStatus(NO_CONTENT)`, que springdoc lee como 204.
+  - Swagger está apagado por defecto (`application.yml`) y el perfil `dev` lo prende: `http://localhost:8080/swagger-ui.html`. `SecurityConfig` abre sus rutas; fuera de `dev` responden 404.
+- **Por qué**: el customizer hace que un controller nuevo quede documentado sin acordarse de nada, y las anotaciones quedan solo donde aportan información que no se puede deducir. Apagarlo en producción no es una barrera de seguridad (los permisos están en el backend), pero no tiene sentido publicarle a cualquiera el mapa completo del panel. Si se quiere mostrar en el portfolio con el sitio deployado, se reevalúa en la Etapa 15.

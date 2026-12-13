@@ -89,5 +89,6 @@ Soy desarrollador junior/intermedio y estoy aprendiendo. Actuá como desarrollad
 - Backend (desde backend/) necesita DB_URL, DB_USUARIO y DB_CONTRASENA (variables de entorno o backend/.env)
 - Levantar en desarrollo local, siempre con el perfil dev (D-020): ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev" — carga los datos de demo: admins admin@lumiere.test y admin@ambar.test, contraseña demo1234
   - Sin el perfil falla con "Detected applied migration not resolved locally: datos demo": la base local ya tiene la demo aplicada y sin dev Flyway no ve db/demo. No se arregla ignorando migraciones faltantes en la configuración, porque ese chequeo protege a producción.
+- Swagger UI (solo con el perfil dev, D-026): http://localhost:8080/swagger-ui.html
 - Tests: ./mvnw test — usan el perfil test y la base catalogo_test
 - Frontend: npm run dev | npm test

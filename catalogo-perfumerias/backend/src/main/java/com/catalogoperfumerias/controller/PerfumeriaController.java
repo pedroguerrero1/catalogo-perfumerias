@@ -4,6 +4,7 @@ import com.catalogoperfumerias.dto.PerfumeriaConfiguracionRequestDTO;
 import com.catalogoperfumerias.dto.PerfumeriaConfiguracionResponseDTO;
 import com.catalogoperfumerias.security.UsuarioActual;
 import com.catalogoperfumerias.service.PerfumeriaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  * alguien pueda cambiar para intentar leer o editar otra.
  * Sin POST ni DELETE: las perfumerías se crean por script en el MVP (D-010).
  */
+@Tag(name = "Configuración de la perfumería (panel)")
 @RestController
 @RequestMapping("/api/admin/perfumeria")
 public class PerfumeriaController {

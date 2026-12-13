@@ -9,10 +9,13 @@ import com.catalogoperfumerias.dto.ProductoResponseDTO;
 import com.catalogoperfumerias.dto.StockRequestDTO;
 import com.catalogoperfumerias.security.UsuarioActual;
 import com.catalogoperfumerias.service.ProductoService;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -33,6 +37,7 @@ import java.net.URI;
  * Productos del panel: CRUD, listado paginado (D-025) y cambios rápidos de stock, precio y activo.
  * La perfumería sale siempre del usuario autenticado (D-021, D-024). Los errores los arma ManejadorGlobalErrores.
  */
+@Tag(name = "Productos (panel)")
 @RestController
 @RequestMapping("/api/admin/productos")
 public class ProductoController {
@@ -68,6 +73,9 @@ public class ProductoController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "201", description = "Alta correcta. El header Location apunta al recurso nuevo")
+    @ApiResponse(responseCode = "404",
+            description = "La marca, categoría o tipo no existe o es de otra perfumería (D-013)")
     public ResponseEntity<ProductoResponseDTO> crear(@Valid @RequestBody ProductoRequestDTO request,
                                                      @AuthenticationPrincipal UsuarioActual usuario) {
         ProductoResponseDTO creado = productoService.crear(request, usuario.perfumeriaId());
@@ -78,6 +86,10 @@ public class ProductoController {
 
     /** PUT: reemplaza el formulario completo. El slug no cambia (D-014). */
     @PutMapping("/{id}")
+    // Con un @ApiResponse declarado springdoc ya no agrega el 200 solo: hay que nombrarlo.
+    @ApiResponse(responseCode = "200", description = "Cambios guardados")
+    @ApiResponse(responseCode = "404",
+            description = "El producto, o su marca, categoría o tipo, no existe o es de otra perfumería (D-013)")
     public ProductoResponseDTO actualizar(@PathVariable Long id,
                                           @Valid @RequestBody ProductoRequestDTO request,
                                           @AuthenticationPrincipal UsuarioActual usuario) {
@@ -108,8 +120,8 @@ public class ProductoController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id, @AuthenticationPrincipal UsuarioActual usuario) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable Long id, @AuthenticationPrincipal UsuarioActual usuario) {
         productoService.eliminar(id, usuario.perfumeriaId());
-        return ResponseEntity.noContent().build();
     }
 }

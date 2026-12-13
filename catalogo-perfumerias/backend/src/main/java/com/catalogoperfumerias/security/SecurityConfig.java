@@ -15,6 +15,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * Reglas de acceso por ruta (D-002, D-024).
  *
  * - /api/publico/** y /api/auth/login: abiertos (catálogo público y login).
+ * - /v3/api-docs/** y /swagger-ui/**: abiertos; springdoc solo los sirve con el perfil dev (D-026).
  * - /api/admin/**: exige ROLE_ADMIN.
  * - Cualquier otra ruta: exige estar autenticado. Una ruta nueva queda cerrada hasta que se abra a propósito.
  *
@@ -41,6 +42,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(rutas -> rutas
                         .requestMatchers("/api/publico/**").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
+                        // Swagger (D-026): abierto para poder verlo sin token. Fuera del perfil dev springdoc
+                        // está apagado y estas rutas responden 404: no hay nada que abrir.
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(errores -> errores

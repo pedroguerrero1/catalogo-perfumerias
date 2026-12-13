@@ -15,6 +15,8 @@
 	<description>API del catálogo de perfumerías</description>
 	<properties>
 		<java.version>25</java.version>
+		<!-- springdoc no la gestiona Spring Boot. 3.2.0 está compilada contra Spring Boot 4.1.2 (D-012). -->
+		<springdoc.version>3.2.0</springdoc.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -40,6 +42,11 @@
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-mysql</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
 		</dependency>
 
 		<dependency>

@@ -301,3 +301,17 @@ Formato:
   - Lo que depende del negocio va con `@ApiResponse` en el controller: el 201 de las altas, el 409 de nombres repetidos o con productos, y el 404 de las relaciones de un producto (D-013). Las bajas usan `@ResponseStatus(NO_CONTENT)`, que springdoc lee como 204.
   - Swagger está apagado por defecto (`application.yml`) y el perfil `dev` lo prende: `http://localhost:8080/swagger-ui.html`. `SecurityConfig` abre sus rutas; fuera de `dev` responden 404.
 - **Por qué**: el customizer hace que un controller nuevo quede documentado sin acordarse de nada, y las anotaciones quedan solo donde aportan información que no se puede deducir. Apagarlo en producción no es una barrera de seguridad (los permisos están en el backend), pero no tiene sentido publicarle a cualquiera el mapa completo del panel. Si se quiere mostrar en el portfolio con el sitio deployado, se reevalúa en la Etapa 15.
+
+## D-027 — Cómo se implementa el login
+- **Estado**: decidida (Etapa 7)
+- **Contexto**: `POST /api/auth/login` tiene que verificar email y contraseña contra el hash BCrypt y devolver un JWT (D-002), sin dar pistas a quien intenta adivinar credenciales.
+- **Alternativas**:
+  1. `AuthenticationManager` + `UserDetailsService` + `DaoAuthenticationProvider`: la forma clásica de Spring Security. Más piezas y configuración para una sola comparación, y trae `UserDetails`, que el proyecto no usa en ningún otro lado.
+  2. Un `AuthService` que busca el usuario y llama a `PasswordEncoder.matches()`.
+- **Decisión**: opción 2.
+  - `BCryptPasswordEncoder` con costo 10, el mismo de los hashes de la demo. No se usa `DelegatingPasswordEncoder` porque exige el prefijo `{bcrypt}` en cada hash guardado.
+  - Email inexistente, contraseña incorrecta y usuario desactivado responden el mismo 401: "Email o contraseña incorrectos" (`CredencialesInvalidasException`).
+  - Si el email no existe, igual se compara contra un hash de relleno, para que el tiempo de respuesta no delate qué emails están registrados. El usuario desactivado se rechaza después de comparar la contraseña, por el mismo motivo.
+  - Respuesta: `{ "token": "..." }`. El panel saca el resto (nombre de la perfumería, etc.) de los endpoints del panel.
+  - Limitar intentos (fuerza bruta) queda fuera del MVP: hoy hay pocos admins y BCrypt hace cada intento lento. Se reevalúa en el deploy (Etapa 15).
+- **Por qué**: son unas pocas líneas que se explican de punta a punta, sin magia de configuración. Un mensaje distinto por caso le diría a un atacante qué emails existen y cuáles están activos.

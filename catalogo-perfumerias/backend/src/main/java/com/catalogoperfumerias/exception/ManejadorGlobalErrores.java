@@ -59,6 +59,17 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.UNAUTHORIZED, "No autenticado", "Tenés que iniciar sesión para acceder");
     }
 
+    /**
+     * Login fallido (D-027). 401 y no 400: los datos tienen formato válido, pero no identifican a nadie.
+     * El header WWW-Authenticate es obligatorio en un 401 (RFC 9110), igual que en SecurityConfig.
+     */
+    @ExceptionHandler(CredencialesInvalidasException.class)
+    public ResponseEntity<ProblemDetail> manejarCredencialesInvalidas(CredencialesInvalidasException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .body(problema(HttpStatus.UNAUTHORIZED, "Credenciales inválidas", ex.getMessage()));
+    }
+
     /** Autenticado pero sin permiso para la ruta. */
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail manejarAccesoDenegado(AccessDeniedException ex) {

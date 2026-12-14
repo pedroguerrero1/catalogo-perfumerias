@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -51,6 +53,16 @@ public class SecurityConfig {
                         .authenticationEntryPoint(entradaNoAutenticada)
                         .accessDeniedHandler(accesoDenegado));
         return http.build();
+    }
+
+    /**
+     * BCrypt para las contraseñas (D-002). Costo 10, el valor por defecto: el mismo de los hashes de la demo.
+     * No se usa el DelegatingPasswordEncoder de Spring porque exige el prefijo {bcrypt} en cada hash
+     * guardado, y acá todos los hashes son BCrypt.
+     */
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 
     /**

@@ -3,12 +3,11 @@ package com.catalogoperfumerias.controller;
 import com.catalogoperfumerias.dto.LoginRequestDTO;
 import com.catalogoperfumerias.dto.LoginResponseDTO;
 import com.catalogoperfumerias.exception.CredencialesInvalidasException;
-import com.catalogoperfumerias.security.SecurityConfig;
+import com.catalogoperfumerias.security.SeguridadDePrueba;
 import com.catalogoperfumerias.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** El service está mockeado: acá se prueba que la ruta es pública, la validación y el formato del 401. */
 @WebMvcTest(AuthController.class)
-@Import(SecurityConfig.class)
+@SeguridadDePrueba
 class AuthControllerTest {
 
     private static final String URL = "/api/auth/login";

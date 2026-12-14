@@ -63,7 +63,7 @@ Login con JWT (D-002): `POST /api/auth/login`, contraseñas con BCrypt, `JwtFilt
 El login usa `PasswordEncoder` directo, sin `AuthenticationManager` (D-027). Cualquier login fallido responde el mismo 401. Un token inválido en una ruta pública se ignora.
 - ✅ 7.1 jjwt y `JwtService` (generar y validar), clave por variable de entorno
 - ✅ 7.2 Login: `PasswordEncoder` BCrypt, `AuthService`, `AuthController` y tests (D-027)
-- ⬜ 7.3 `JwtFiltro` en `SecurityConfig` y tests
+- ✅ 7.3 `JwtFiltro` en `SecurityConfig` y tests
 - ⬜ 7.4 CORS con orígenes por variable de entorno y tests
 - ⬜ 7.5 Test de punta a punta: login y aislamiento entre perfumerías contra MySQL
 

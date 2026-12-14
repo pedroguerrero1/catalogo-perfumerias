@@ -10,7 +10,8 @@ import java.util.List;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
 /**
- * Simula en MockMvc lo que en la Etapa 7 va a hacer JwtFiltro: dejar un UsuarioActual en el SecurityContext.
+ * Simula en MockMvc lo que hace JwtFiltro con un token válido: dejar un UsuarioActual en el SecurityContext.
+ * Los tests de controllers lo usan para no generar tokens; JwtFiltroTest prueba el camino con token real.
  * Uso: mockMvc.perform(get("/api/admin/marcas").with(UsuarioDePrueba.admin(1L)))
  */
 public final class UsuarioDePrueba {

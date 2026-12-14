@@ -1,5 +1,6 @@
 package com.catalogoperfumerias.security;
 
+import com.catalogoperfumerias.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
@@ -21,7 +23,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * - /api/admin/**: exige ROLE_ADMIN.
  * - Cualquier otra ruta: exige estar autenticado. Una ruta nueva queda cerrada hasta que se abra a propósito.
  *
- * Hasta la Etapa 7 nadie puede autenticarse, así que /api/admin/** responde 401.
+ * Quién es el usuario lo decide JwtFiltro, que corre antes de estas reglas y lee el token de cada petición.
  */
 @Configuration
 public class SecurityConfig {
@@ -29,7 +31,9 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain filtroDeSeguridad(HttpSecurity http,
                                           AuthenticationEntryPoint entradaNoAutenticada,
-                                          AccessDeniedHandler accesoDenegado) throws Exception {
+                                          AccessDeniedHandler accesoDenegado,
+                                          JwtService jwtService,
+                                          UsuarioRepository usuarioRepository) throws Exception {
         http
                 // Sin estado: el usuario viaja en el JWT de cada petición, no en una sesión del servidor.
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -49,6 +53,10 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
+                // Antes del filtro de login con formulario de Spring (desactivado): es el lugar estándar para
+                // los filtros que autentican. Cuando llegan las reglas de arriba, el usuario ya está cargado.
+                .addFilterBefore(new JwtFiltro(jwtService, usuarioRepository),
+                        UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(errores -> errores
                         .authenticationEntryPoint(entradaNoAutenticada)
                         .accessDeniedHandler(accesoDenegado));

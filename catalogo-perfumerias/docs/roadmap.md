@@ -1,7 +1,7 @@
 # Roadmap
 
 Estado: ⬜ pendiente · 🟡 en curso · ✅ terminado
-Etapa actual: **4**
+Etapa actual: **7**
 
 ## Fase de diseño (en el chat, sin código)
 
@@ -24,24 +24,49 @@ Cada etapa se divide en tareas chicas. Cada tarea = una rama o un commit. Los te
 Primer cliente real: carrito y pago online con Mercado Pago Checkout Pro, y migración desde su sitio actual.
 Resultado: módulo en spec.md, tablas y flujo en modelo-datos.md, D-016 a D-018 (D-006 reemplazada, D-009 y D-012 actualizadas), reglas de pagos en CLAUDE.md.
 
-### ⬜ Etapa 4 — Base del backend
+### ✅ Etapa 4 — Base del backend
 Proyecto Spring Boot, configuración MySQL con variables de entorno, Flyway, entidades y repositorios.
 La V1 ya usa `productos.stock` (cantidad, D-017). Las tablas de pedidos y pagos se crean en la Etapa 12.
+- ✅ 4.1 Proyecto Spring Boot (Java 25, Spring Boot 4.1, configuración por variables de entorno)
+- ✅ 4.2 MySQL local: base, usuario y conexión
+- ✅ 4.3 Migración V1 con el esquema inicial
+- ✅ 4.4 Datos de demo (perfil dev, D-020)
+- ✅ 4.5 Entidades JPA y enums
+- ✅ 4.6 Repositorios y test de filtrado por perfumería
 
-### ⬜ Etapa 5 — Lógica de negocio
+### ✅ Etapa 5 — Lógica de negocio
 Services + tests, DTOs, mappers, validaciones.
+Los services reciben el `perfumeriaId` como parámetro (D-021); DTOs como records y mappers a mano (D-022).
+Fuera de esta etapa: listado público con filtros (Etapa 9), imágenes (Etapa 11), "producto con pedidos → 409" (Etapa 12), `@RestControllerAdvice` (Etapa 6).
+- ✅ 5.1 Excepciones propias (404 y 409) y decisiones D-021 y D-022
+- ✅ 5.2 Marcas: DTOs, mapper, service y tests
+- ✅ 5.3 Tipos de producto: DTOs, mapper, service y tests
+- ✅ 5.4 Generador de slugs (D-014) y tests
+- ✅ 5.5 Categorías: DTOs, mapper, service y tests
+- ✅ 5.6 Productos: crear, editar y eliminar, con validación de relaciones (D-013)
+- ✅ 5.7 Productos: cambios rápidos de stock, precio y activo
+- ✅ 5.8 Perfumería: configuración del panel y lectura pública por slug
 
-### ⬜ Etapa 6 — API REST
+### ✅ Etapa 6 — API REST
 Controllers + tests, manejo global de errores, Swagger.
+Errores con `ProblemDetail` (D-023). La seguridad mínima se adelanta (D-024): los controllers del panel reciben `UsuarioActual` y se prueban con `@WebMvcTest`; hasta la Etapa 7 `/api/admin/**` responde 401 porque todavía no hay login.
+- ✅ 6.1 Manejo global de errores con `ProblemDetail` (D-023) y su test
+- ✅ 6.2 Seguridad mínima: Spring Security, `UsuarioActual` y reglas por ruta (D-024)
+- ✅ 6.3 Marcas y tipos de producto: controllers del panel y tests
+- ✅ 6.4 Categorías: controller del panel y tests
+- ✅ 6.5 Productos: controller del panel (CRUD, paginación y cambios rápidos) y tests
+- ✅ 6.6 Perfumería: configuración del panel y endpoint público por slug, con tests
+- ✅ 6.7 Swagger / OpenAPI con springdoc (D-012, D-026)
 
 ### ⬜ Etapa 7 — Seguridad y multi-tenant
-Spring Security, login, roles, JWT si corresponde, aislamiento por perfumería + tests de aislamiento.
+Login con JWT (D-002): `POST /api/auth/login`, contraseñas con BCrypt, `JwtFiltro` que completa `UsuarioActual` desde el token, CORS para el frontend. Las reglas por ruta y `UsuarioActual` ya vienen de la Etapa 6 (D-024). Tests de login, token inválido o vencido, y aislamiento entre perfumerías de punta a punta.
 
 ### ⬜ Etapa 8 — Base del frontend
 Proyecto Next.js (D-001), arquitectura, routing, servicios de API.
 
 ### ⬜ Etapa 9 — Catálogo público
 Listado, filtros, búsqueda, paginación, detalle, SEO básico por página.
+La búsqueda no distingue mayúsculas ni tildes ("DIOR" encuentra "Dior", "lancome" encuentra "Lancôme") y acepta texto parcial ("sauv" encuentra "Sauvage"). Lo resuelve la collation `ai_ci` (D-015); se cubre con un test de repositorio contra MySQL.
 
 ### ⬜ Etapa 10 — Panel administrativo
 CRUD de productos, marcas y categorías; stock; configuración de la perfumería.

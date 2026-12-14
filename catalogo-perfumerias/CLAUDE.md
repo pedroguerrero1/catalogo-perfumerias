@@ -4,8 +4,8 @@ Plataforma de catálogos digitales para perfumerías: catálogo público + panel
 Es un producto reutilizable para clientes reales y el proyecto principal de mi portfolio: tengo que poder explicar y defender cada decisión y cada archivo.
 
 ## Stack
-- Backend: Java, Spring Boot, Spring Web, Spring Data JPA (Hibernate), Bean Validation, Spring Security, Maven
-- Base de datos: MySQL, migraciones con Flyway
+- Backend: Java 25, Spring Boot 4.1, Spring Web, Spring Data JPA (Hibernate), Bean Validation, Spring Security, Maven
+- Base de datos: MySQL 8.4, migraciones con Flyway (D-019)
 - Frontend: Next.js (App Router) + JavaScript (D-001)
 - Autenticación: JWT con jjwt y filtro propio (D-002)
 - Imágenes: Cloudinary (D-003)
@@ -85,6 +85,10 @@ Soy desarrollador junior/intermedio y estoy aprendiendo. Actuá como desarrollad
 - Probar lógica de negocio, validaciones, permisos y aislamiento entre perfumerías. No probar getters/setters ni código trivial.
 
 ## Comandos
-(completar cuando exista el proyecto)
-- Backend: ./mvnw spring-boot:run | ./mvnw test
+- MySQL local: servicio `MySQL84`, arranca solo con Windows (`Start-Service MySQL84` necesita PowerShell como administrador); preparación inicial en docs/mysql-local.md
+- Backend (desde backend/) necesita DB_URL, DB_USUARIO y DB_CONTRASENA (variables de entorno o backend/.env)
+- Levantar en desarrollo local, siempre con el perfil dev (D-020): ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev" — carga los datos de demo: admins admin@lumiere.test y admin@ambar.test, contraseña demo1234
+  - Sin el perfil falla con "Detected applied migration not resolved locally: datos demo": la base local ya tiene la demo aplicada y sin dev Flyway no ve db/demo. No se arregla ignorando migraciones faltantes en la configuración, porque ese chequeo protege a producción.
+- Swagger UI (solo con el perfil dev, D-026): http://localhost:8080/swagger-ui.html
+- Tests: ./mvnw test — usan el perfil test y la base catalogo_test
 - Frontend: npm run dev | npm test

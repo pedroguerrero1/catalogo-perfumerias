@@ -131,6 +131,7 @@ Formato:
   - `io.jsonwebtoken:jjwt` — generar y validar JWT (D-002).
   - `com.cloudinary:cloudinary-http5` — subir y borrar imágenes en Cloudinary (D-003).
   - `com.mercadopago:sdk-java` — crear preferencias de Checkout Pro y consultar pagos (D-016).
+  - `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.2.0 — documentación OpenAPI y Swagger UI generadas desde los controllers (D-026). Se fija la 3.2.0 porque está compilada contra Spring Boot 4.1.2, la misma versión del proyecto; la 3.3.0 ya apunta a Spring Boot 4.2.
 - **Por qué**: cada una resuelve una decisión ya tomada y evita implementar a mano criptografía o un cliente HTTP.
 
 ## D-013 — Aislamiento de las relaciones entre tablas de una perfumería
@@ -203,3 +204,96 @@ Formato:
   3. Variables de entorno por perfumería. No escala: cada cliente nuevo exige redeployar.
 - **Decisión**: opción 1. Tabla `credenciales_mercadopago` (1 a 1 con perfumería), separada de `perfumerias`. Token y secreto cifrados con AES-GCM (`javax.crypto`, sin dependencias) con una clave de variable de entorno. La API nunca los devuelve: solo "configurado sí/no" y el modo (`PRUEBA` o `PRODUCCION`). El webhook lleva el id de la perfumería en la URL para saber qué credenciales usar; la firma y la búsqueda del pedido por perfumería impiden mezclar datos.
 - **Por qué**: si alguien obtiene un dump de la base, no obtiene los tokens. La tabla aparte evita que un error de mapeo exponga secretos en un DTO público. OAuth queda para la segunda versión, cuando haya varios clientes cobrando.
+
+## D-019 — Versión de Java y base de datos local
+- **Estado**: decidida (Etapa 4)
+- **Contexto**: hay que fijar la versión de Java del proyecto y cómo se corre MySQL en desarrollo.
+- **Alternativas**:
+  1. Java 21 LTS: el más usado en empresas hoy.
+  2. Java 25 LTS: la última LTS, soportada por Spring Boot 4.
+  3. MySQL con Docker (docker compose) o MySQL Server instalado en la máquina.
+- **Decisión**: Java 25 LTS (Eclipse Temurin) con Spring Boot 4.1, y MySQL Server 8.4 LTS instalado localmente, sin Docker por ahora. Las credenciales locales van en `backend/.env` (en `.gitignore`), que Spring lee con `spring.config.import`; en producción son variables de entorno.
+- **Por qué**: ambas son versiones LTS con soporte largo. Instalar MySQL directamente es lo más simple para empezar; docker compose se reevalúa en la Etapa 14. Sin Docker no se usa Testcontainers: los tests que necesitan base corren contra una base `catalogo_test` en el MySQL local.
+
+## D-020 — Datos de demo solo en desarrollo
+- **Estado**: decidida (Etapa 4)
+- **Contexto**: las migraciones de Flyway corren en todos los ambientes. Unos datos de demo en `db/migration` crearían en producción perfumerías de ejemplo y un usuario admin con contraseña conocida (su hash está en Git).
+- **Alternativas**:
+  1. Migración `V2` en `db/migration`: la demo llega a producción y hay que limpiarla a mano.
+  2. Migración versionada en otra carpeta: su número choca con el de las migraciones reales del esquema (dos `V2` en desarrollo).
+  3. Migración repetible en otra carpeta, activada por perfil.
+- **Decisión**: los datos de demo van en `db/demo/R__datos_demo.sql`, idempotente (`INSERT ... ON DUPLICATE KEY UPDATE` sobre las claves `UNIQUE`). El perfil `dev` (`application-dev.yml`) agrega `classpath:db/demo` a `spring.flyway.locations`. Sin el perfil (producción y tests) no se cargan. Contiene 2 perfumerías con un admin cada una (contraseña `demo1234`) y sus categorías y tipos iniciales.
+- **Por qué**: producción queda limpia, la demo corre siempre después del esquema completo y crece con él, y no suma dependencias. Completa D-010: la perfumería del cliente real se carga con su propio script en el deploy.
+
+## D-021 — Cómo reciben los services la perfumería
+- **Estado**: decidida (Etapa 5)
+- **Contexto**: los services del panel filtran todo por perfumería, pero Spring Security llega recién en la Etapa 7. Hay que decidir de dónde sacan el `perfumeriaId`.
+- **Alternativas**:
+  1. Parámetro explícito: cada método recibe `Long perfumeriaId` (ej. `marcaService.obtener(id, perfumeriaId)`). El controller lo obtiene de `UsuarioActual` (D-002).
+  2. El service lee el usuario autenticado del `SecurityContext`. Menos parámetros; ata el service a Spring Security y los tests unitarios tienen que simular un usuario logueado.
+- **Decisión**: opción 1. El `perfumeriaId` nunca sale del request: en el panel lo pone el controller desde el usuario autenticado; en el catálogo público, desde la perfumería encontrada por slug.
+- **Por qué**: el service queda independiente de la seguridad y el aislamiento se prueba directo: se llama con la perfumería B y se espera 404. La regla "la perfumería sale del usuario autenticado" se cumple en un único lugar del controller.
+
+## D-022 — DTOs y mappers
+- **Estado**: decidida (Etapa 5)
+- **Contexto**: las entidades nunca salen de la API; hace falta convertir entre entidades y DTOs de request y response.
+- **Alternativas**:
+  1. MapStruct: genera los mappers en compilación. Dependencia nueva y código generado difícil de seguir.
+  2. Mappers a mano: un `@Component` por entidad (`MarcaMapper`) con métodos `aResponse` y `aEntidad`/`actualizar`.
+- **Decisión**: opción 2. DTOs como `record` de Java: `MarcaRequestDTO` (crear y editar, si los campos coinciden) y `MarcaResponseDTO`. Las anotaciones de Bean Validation van en los DTOs de request, con los largos de la V1; se prueban con `@WebMvcTest` en la Etapa 6.
+- **Por qué**: con cinco entidades los mappers a mano son pocas líneas, se leen y se depuran sin magia, y no suman dependencias. Los records son inmutables y sin getters/setters escritos a mano.
+
+## D-023 — Formato de los errores de la API
+- **Estado**: decidida (Etapa 6)
+- **Contexto**: todos los errores tienen que llegar con el mismo formato, para que el frontend los muestre sin casos especiales.
+- **Alternativas**:
+  1. `ProblemDetail` (RFC 9457), que ya trae Spring: `{type, title, status, detail, instance}` con `Content-Type: application/problem+json`.
+  2. DTO propio (`ErrorResponseDTO` con status, mensaje, errores y fecha). Nombres a medida; reinventa un estándar.
+- **Decisión**: opción 1. Un `@RestControllerAdvice` (`ManejadorGlobalErrores`) que extiende `ResponseEntityExceptionHandler`:
+  - `RecursoNoEncontradoException` → 404; `ConflictoException` → 409.
+  - Validación → 400 con la propiedad extra `errores` (campo → primer mensaje).
+  - JSON mal formado o valor inválido → 400.
+  - `DataIntegrityViolationException` → 409 con un texto genérico, sin el mensaje de MySQL.
+  - Cualquier otra excepción → 500 genérico; el detalle va solo al log.
+- **Por qué**: es un estándar que Spring, Swagger y los clientes HTTP ya entienden, y no suma dependencias. Extender `ResponseEntityExceptionHandler` hace que los errores propios de Spring MVC (405, 415, ruta inexistente) salgan con el mismo formato sin escribirlos a mano. Los mensajes de la base y los stack traces nunca se devuelven: revelan tablas, restricciones y código.
+
+## D-024 — Seguridad mínima antes del login
+- **Estado**: decidida (Etapa 6)
+- **Contexto**: los controllers del panel se escriben en la Etapa 6 y necesitan la perfumería del usuario autenticado (D-021), pero el login con JWT llega en la Etapa 7.
+- **Alternativas**:
+  1. Pasar el `perfumeriaId` en un header o parámetro temporal hasta tener login. Rompe la regla multi-tenant (la perfumería nunca sale del cliente) y obliga a reescribir los controllers y sus tests en la Etapa 7.
+  2. Dejar los controllers sin seguridad y agregarla toda en la Etapa 7. Los tests de permisos se escribirían después del código.
+  3. Adelantar la parte de Spring Security que no depende del login: reglas por ruta, `UsuarioActual` y respuestas 401/403.
+- **Decisión**: opción 3.
+  - `UsuarioActual` es un `record (usuarioId, perfumeriaId)` que se guarda como principal en el `SecurityContext`. Los controllers lo reciben con `@AuthenticationPrincipal`.
+  - `SecurityConfig`: sin estado, sin CSRF, sin formLogin ni httpBasic. `/api/publico/**` y `/api/auth/login` abiertos, `/api/admin/**` con `ROLE_ADMIN`, cualquier otra ruta autenticada (cerrada por defecto).
+  - El 401 (con `WWW-Authenticate: Bearer`) y el 403 se delegan al `HandlerExceptionResolver`, así salen como `ProblemDetail` desde `ManejadorGlobalErrores` (D-023).
+  - Se excluye `UserDetailsServiceAutoConfiguration`: el usuario en memoria de Spring Boot no se usa nunca.
+  - En los tests, `UsuarioDePrueba.admin(perfumeriaId)` simula lo que hará `JwtFiltro`.
+- **Por qué**: los controllers se escriben una sola vez, ya con la firma definitiva, y sus permisos se prueban junto con el código. Hasta la Etapa 7 nadie puede autenticarse, así que el panel responde 401: falla cerrado, nunca abierto. La Etapa 7 solo agrega el login, `JwtFiltro` y CORS, sin tocar los controllers.
+
+## D-025 — Paginación y orden de los listados
+- **Estado**: decidida (Etapa 6)
+- **Contexto**: el listado de productos del panel es paginado y ordenable, y lo mismo va a pasar con el catálogo público (Etapa 9). Hay que decidir qué parámetros acepta la API y qué JSON devuelve.
+- **Alternativas**:
+  1. `Pageable` de Spring Data como parámetro y `Page` como respuesta. Poco código, pero el cliente puede ordenar por cualquier propiedad (`sort=perfumeria.id`, o una que no existe y termina en 500) y pedir páginas enormes, salvo que se configuren límites aparte. El JSON de `Page` expone detalles internos y Spring Data desaconseja devolverlo así.
+  2. Parámetros explícitos validados y un DTO de página propio.
+- **Decisión**: opción 2.
+  - Parámetros: `pagina` (desde 0, `@Min(0)`), `tamanio` (de 1 a 100, por defecto 20) y `orden`, un enum con una lista cerrada (`OrdenProducto`: `NOMBRE`, `PRECIO_ASC`, `PRECIO_DESC`, `STOCK_ASC`, `RECIENTES`). Un valor fuera de la lista responde 400.
+  - Cada orden agrega el `id` como desempate, para que un producto no aparezca en dos páginas cuando hay valores repetidos.
+  - Respuesta: `PaginaResponseDTO<T>` con `contenido`, `pagina`, `tamanio`, `totalElementos` y `totalPaginas`.
+  - Los errores de parámetros salen con el mismo formato `errores` que los del body (D-023).
+- **Por qué**: todo lo que llega del cliente queda validado y acotado, el JSON es estable, está en español (D-005) y Swagger lo documenta con nombres claros. El catálogo público va a reutilizar `PaginaResponseDTO` con su propio enum de orden.
+
+## D-026 — Documentación de la API con Swagger
+- **Estado**: decidida (Etapa 6)
+- **Contexto**: la API tiene que quedar documentada para el frontend y para mostrarla en el portfolio, sin escribir la documentación a mano ni dejar que se desactualice.
+- **Alternativas**:
+  1. *Cómo se documentan los errores*: un `@ApiResponse` por error en cada método (decenas de anotaciones repetidas), o un `OpenApiCustomizer` que agregue los errores que se deducen de la ruta.
+  2. *Dónde se sirve*: en todos los ambientes, o solo en desarrollo.
+- **Decisión**:
+  - springdoc genera el documento desde los controllers y los DTOs (D-012). `OpenApiConfig` agrega los datos generales y el esquema "Bearer JWT", que habilita el botón *Authorize* de Swagger UI.
+  - Un `OpenApiCustomizer` decide en un solo lugar por la ruta: `/api/admin/**` lleva el candado y los errores 401 y 403; un body, un parámetro de query o un `{id}` agregan el 400; una variable en la ruta agrega el 404. Todos los errores usan el esquema `Error` (el `ProblemDetail` de D-023, con `errores`).
+  - Lo que depende del negocio va con `@ApiResponse` en el controller: el 201 de las altas, el 409 de nombres repetidos o con productos, y el 404 de las relaciones de un producto (D-013). Las bajas usan `@ResponseStatus(NO_CONTENT)`, que springdoc lee como 204.
+  - Swagger está apagado por defecto (`application.yml`) y el perfil `dev` lo prende: `http://localhost:8080/swagger-ui.html`. `SecurityConfig` abre sus rutas; fuera de `dev` responden 404.
+- **Por qué**: el customizer hace que un controller nuevo quede documentado sin acordarse de nada, y las anotaciones quedan solo donde aportan información que no se puede deducir. Apagarlo en producción no es una barrera de seguridad (los permisos están en el backend), pero no tiene sentido publicarle a cualquiera el mapa completo del panel. Si se quiere mostrar en el portfolio con el sitio deployado, se reevalúa en la Etapa 15.

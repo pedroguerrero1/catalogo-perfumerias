@@ -226,7 +226,7 @@ La base no puede garantizar todo; estas reglas viven en los services (con tests)
 - **Transiciones de estado**: solo las del diagrama. Una transición inválida → 409.
 
 ## SQL inicial
-Será la migración `V1__esquema_inicial.sql` de Flyway en la Etapa 4. Las 2 perfumerías de la demo, sus usuarios y sus categorías y tipos iniciales (Perfumes, Decants, Body Splash / EDP, EDT, Extrait de parfum, Body Splash, Decant) van en una migración aparte (D-010).
+Será la migración `V1__esquema_inicial.sql` de Flyway en la Etapa 4. Las 2 perfumerías de la demo, sus usuarios y sus categorías y tipos iniciales (Perfumes, Decants, Body Splash / EDP, EDT, Extrait de parfum, Body Splash, Decant) van en la migración repetible `db/demo/R__datos_demo.sql`, que solo se carga con el perfil `dev` (D-010, D-020).
 Las tablas de pedidos, pagos y credenciales van en su propia migración en la Etapa 12 (ver "SQL de pedidos y pagos"): cada etapa agrega su migración y el historial de Flyway muestra cómo creció el esquema.
 
 ```sql

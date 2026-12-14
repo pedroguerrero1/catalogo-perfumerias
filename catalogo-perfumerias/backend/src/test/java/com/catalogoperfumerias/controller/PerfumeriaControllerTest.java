@@ -3,14 +3,13 @@ package com.catalogoperfumerias.controller;
 import com.catalogoperfumerias.dto.PerfumeriaConfiguracionRequestDTO;
 import com.catalogoperfumerias.dto.PerfumeriaConfiguracionResponseDTO;
 import com.catalogoperfumerias.entity.ComportamientoSinStock;
-import com.catalogoperfumerias.security.SecurityConfig;
+import com.catalogoperfumerias.security.SeguridadDePrueba;
 import com.catalogoperfumerias.security.UsuarioDePrueba;
 import com.catalogoperfumerias.service.PerfumeriaService;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * acá se prueban la ruta, la validación del formulario, los permisos y que la perfumería salga del usuario.
  */
 @WebMvcTest(PerfumeriaController.class)
-@Import(SecurityConfig.class)
+@SeguridadDePrueba
 class PerfumeriaControllerTest {
 
     private static final String URL = "/api/admin/perfumeria";

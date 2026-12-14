@@ -3,12 +3,11 @@ package com.catalogoperfumerias.controller;
 import com.catalogoperfumerias.dto.PerfumeriaPublicaResponseDTO;
 import com.catalogoperfumerias.entity.ComportamientoSinStock;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
-import com.catalogoperfumerias.security.SecurityConfig;
+import com.catalogoperfumerias.security.SeguridadDePrueba;
 import com.catalogoperfumerias.service.PerfumeriaService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -21,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Endpoint público de la perfumería (D-004): sin login, por slug, y el mismo 404 si no existe o está inactiva. */
 @WebMvcTest(PerfumeriaPublicaController.class)
-@Import(SecurityConfig.class)
+@SeguridadDePrueba
 class PerfumeriaPublicaControllerTest {
 
     @Autowired

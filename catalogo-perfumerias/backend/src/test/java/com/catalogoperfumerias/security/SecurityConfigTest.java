@@ -24,7 +24,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Los tests de cada controller del panel solo verifican su propio 401; las reglas se prueban una vez acá.
  */
 @WebMvcTest(controllers = SecurityConfigTest.ControladorDePrueba.class)
-@Import({SecurityConfig.class, SecurityConfigTest.ControladorDePrueba.class})
+@SeguridadDePrueba
+@Import(SecurityConfigTest.ControladorDePrueba.class)
 class SecurityConfigTest {
 
     private static final String PROBLEM_JSON = MediaType.APPLICATION_PROBLEM_JSON_VALUE;

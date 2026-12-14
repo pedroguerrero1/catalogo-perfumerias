@@ -4,14 +4,13 @@ import com.catalogoperfumerias.dto.CategoriaRequestDTO;
 import com.catalogoperfumerias.dto.CategoriaResponseDTO;
 import com.catalogoperfumerias.exception.ConflictoException;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
-import com.catalogoperfumerias.security.SecurityConfig;
+import com.catalogoperfumerias.security.SeguridadDePrueba;
 import com.catalogoperfumerias.security.UsuarioDePrueba;
 import com.catalogoperfumerias.service.CategoriaService;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * permisos y que la perfumería salga del usuario. Además: la descripción opcional y que el slug no llegue del cliente.
  */
 @WebMvcTest(CategoriaController.class)
-@Import(SecurityConfig.class)
+@SeguridadDePrueba
 class CategoriaControllerTest {
 
     private static final String URL = "/api/admin/categorias";

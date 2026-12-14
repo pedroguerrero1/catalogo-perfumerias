@@ -42,6 +42,13 @@ Formato:
   5. `SecurityConfig`: `/api/auth/login` y `/api/publico/**` abiertos; `/api/admin/**` exige `ROLE_ADMIN`; sin token o con token inválido → 401.
   6. Los services obtienen la perfumería del usuario autenticado (`UsuarioActual.getPerfumeriaId()`), nunca de la URL ni del body.
   7. El layout de `/admin` redirige al login si no hay token. Es solo comodidad: la seguridad está en el backend.
+- **Detalle (Etapa 7)**:
+  - El token lleva solo `sub` (id del usuario), `iat` y `exp`. La perfumería y el rol se leen de la base en cada request, así nunca quedan desactualizados en un token vigente.
+  - La clave (`JWT_SECRETO`) es Base64 de al menos 32 bytes (256 bits, el mínimo de HS256). Si falta, no es Base64 o es corta, la aplicación no arranca: no hay clave por defecto que pueda llegar a producción.
+  - Un token vencido, mal firmado, sin firma (`alg: none`) o malformado se trata igual que no tener token. Decide la regla de la ruta: 401 en el panel, nada en el catálogo público.
+  - `JwtFiltro` no es un bean: lo crea `SecurityConfig` con `new` y lo agrega antes de `UsernamePasswordAuthenticationFilter`. Un `Filter` registrado como bean, Spring Boot lo agrega también como filtro del servidor y correría dos veces, una de ellas fuera de Spring Security.
+  - CORS para `/api/**` con orígenes exactos desde `CORS_ORIGENES` (separados por coma). Sin la variable no se acepta ninguno (falla cerrado); el perfil dev usa `http://localhost:3000`. Métodos del panel, headers `Authorization` y `Content-Type`, `Location` expuesto, sin `allowCredentials` porque no hay cookies. Va dentro de Spring Security para que el preflight (sin token) no termine en 401. Solo lo usa el panel: el catálogo público llama a la API desde el servidor de Next, sin header `Origin`.
+  - En los `@WebMvcTest`, la anotación `@SeguridadDePrueba` importa `SecurityConfig` y mockea `JwtService` y `UsuarioRepository`, las dependencias del filtro.
 - **Por qué**: con dominios distintos un header es mucho más simple que cookies entre sitios. Cargar el usuario en cada request mitiga la falta de revocación. jjwt con filtro propio se puede explicar línea por línea, a diferencia de `oauth2-resource-server`, que resuelve casi todo por configuración. El riesgo de `localStorage` es XSS: React escapa el contenido y no se usa `dangerouslySetInnerHTML`. Una cookie httpOnly gestionada por Next queda para la segunda versión.
 
 ## D-003 — Servicio de imágenes
@@ -128,7 +135,7 @@ Formato:
 - **Estado**: decidida (Etapa 2)
 - **Contexto**: no se agregan dependencias sin aprobación explícita. Este es el registro de las aprobadas fuera del stack base.
 - **Decisión**:
-  - `io.jsonwebtoken:jjwt` — generar y validar JWT (D-002).
+  - `io.jsonwebtoken:jjwt` 0.13.0 — generar y validar JWT (D-002). Son tres módulos: `jjwt-api` (el único que usa el código), `jjwt-impl` y `jjwt-jackson` (solo en ejecución). `jjwt-jackson` trae Jackson 2 (`com.fasterxml`), que convive con el Jackson 3 de Spring Boot 4 (`tools.jackson`) porque son paquetes distintos; Spring Boot gestiona la versión de ambos y la API sigue serializando con Jackson 3.
   - `com.cloudinary:cloudinary-http5` — subir y borrar imágenes en Cloudinary (D-003).
   - `com.mercadopago:sdk-java` — crear preferencias de Checkout Pro y consultar pagos (D-016).
   - `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.2.0 — documentación OpenAPI y Swagger UI generadas desde los controllers (D-026). Se fija la 3.2.0 porque está compilada contra Spring Boot 4.1.2, la misma versión del proyecto; la 3.3.0 ya apunta a Spring Boot 4.2.
@@ -297,3 +304,17 @@ Formato:
   - Lo que depende del negocio va con `@ApiResponse` en el controller: el 201 de las altas, el 409 de nombres repetidos o con productos, y el 404 de las relaciones de un producto (D-013). Las bajas usan `@ResponseStatus(NO_CONTENT)`, que springdoc lee como 204.
   - Swagger está apagado por defecto (`application.yml`) y el perfil `dev` lo prende: `http://localhost:8080/swagger-ui.html`. `SecurityConfig` abre sus rutas; fuera de `dev` responden 404.
 - **Por qué**: el customizer hace que un controller nuevo quede documentado sin acordarse de nada, y las anotaciones quedan solo donde aportan información que no se puede deducir. Apagarlo en producción no es una barrera de seguridad (los permisos están en el backend), pero no tiene sentido publicarle a cualquiera el mapa completo del panel. Si se quiere mostrar en el portfolio con el sitio deployado, se reevalúa en la Etapa 15.
+
+## D-027 — Cómo se implementa el login
+- **Estado**: decidida (Etapa 7)
+- **Contexto**: `POST /api/auth/login` tiene que verificar email y contraseña contra el hash BCrypt y devolver un JWT (D-002), sin dar pistas a quien intenta adivinar credenciales.
+- **Alternativas**:
+  1. `AuthenticationManager` + `UserDetailsService` + `DaoAuthenticationProvider`: la forma clásica de Spring Security. Más piezas y configuración para una sola comparación, y trae `UserDetails`, que el proyecto no usa en ningún otro lado.
+  2. Un `AuthService` que busca el usuario y llama a `PasswordEncoder.matches()`.
+- **Decisión**: opción 2.
+  - `BCryptPasswordEncoder` con costo 10, el mismo de los hashes de la demo. No se usa `DelegatingPasswordEncoder` porque exige el prefijo `{bcrypt}` en cada hash guardado.
+  - Email inexistente, contraseña incorrecta y usuario desactivado responden el mismo 401: "Email o contraseña incorrectos" (`CredencialesInvalidasException`).
+  - Si el email no existe, igual se compara contra un hash de relleno, para que el tiempo de respuesta no delate qué emails están registrados. El usuario desactivado se rechaza después de comparar la contraseña, por el mismo motivo.
+  - Respuesta: `{ "token": "..." }`. El panel saca el resto (nombre de la perfumería, etc.) de los endpoints del panel.
+  - Limitar intentos (fuerza bruta) queda fuera del MVP: hoy hay pocos admins y BCrypt hace cada intento lento. Se reevalúa en el deploy (Etapa 15).
+- **Por qué**: son unas pocas líneas que se explican de punta a punta, sin magia de configuración. Un mensaje distinto por caso le diría a un atacante qué emails existen y cuáles están activos.

@@ -7,7 +7,7 @@ import java.util.Objects;
  * Los controllers del panel lo reciben con @AuthenticationPrincipal y le pasan perfumeriaId al service (D-021).
  * Así la perfumería sale siempre del usuario autenticado, nunca de la URL, un header o el body.
  *
- * En la Etapa 7 lo crea JwtFiltro a partir del token; hasta entonces solo existe en los tests.
+ * Lo crea JwtFiltro con los datos del usuario de la base, a partir del id que viene en el token.
  */
 public record UsuarioActual(Long usuarioId, Long perfumeriaId) {
 

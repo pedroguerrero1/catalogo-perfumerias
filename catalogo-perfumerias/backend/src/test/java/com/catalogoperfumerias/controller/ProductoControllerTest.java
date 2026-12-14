@@ -10,7 +10,7 @@ import com.catalogoperfumerias.dto.StockRequestDTO;
 import com.catalogoperfumerias.dto.TipoProductoResponseDTO;
 import com.catalogoperfumerias.entity.Genero;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
-import com.catalogoperfumerias.security.SecurityConfig;
+import com.catalogoperfumerias.security.SeguridadDePrueba;
 import com.catalogoperfumerias.security.UsuarioDePrueba;
 import com.catalogoperfumerias.service.ProductoService;
 import org.junit.jupiter.api.Nested;
@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -53,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * y de los parámetros del listado, permisos y que la perfumería salga siempre del usuario autenticado.
  */
 @WebMvcTest(ProductoController.class)
-@Import(SecurityConfig.class)
+@SeguridadDePrueba
 class ProductoControllerTest {
 
     private static final String URL = "/api/admin/productos";

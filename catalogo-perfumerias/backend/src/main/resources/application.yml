@@ -31,3 +31,15 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+# JWT del panel (D-002). La clave es Base64 de al menos 32 bytes (256 bits, lo mínimo para HS256).
+# Sin JWT_SECRETO la aplicación no arranca: nunca hay una clave por defecto que llegue a producción.
+# Generar una: openssl rand -base64 32
+jwt:
+  secreto: ${JWT_SECRETO}
+  vencimiento: 8h
+
+# Orígenes que pueden llamar a la API desde el navegador (el panel), separados por coma. Ej.: https://panel.ejemplo.com
+# Sin CORS_ORIGENES no se acepta ninguno. El perfil dev pone el de Next en local.
+cors:
+  origenes-permitidos: ${CORS_ORIGENES:}

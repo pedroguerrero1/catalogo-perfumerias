@@ -1,7 +1,7 @@
 # Roadmap
 
 Estado: ⬜ pendiente · 🟡 en curso · ✅ terminado
-Etapa actual: **7**
+Etapa actual: **8**
 
 ## Fase de diseño (en el chat, sin código)
 
@@ -58,8 +58,14 @@ Errores con `ProblemDetail` (D-023). La seguridad mínima se adelanta (D-024): l
 - ✅ 6.6 Perfumería: configuración del panel y endpoint público por slug, con tests
 - ✅ 6.7 Swagger / OpenAPI con springdoc (D-012, D-026)
 
-### ⬜ Etapa 7 — Seguridad y multi-tenant
+### ✅ Etapa 7 — Seguridad y multi-tenant
 Login con JWT (D-002): `POST /api/auth/login`, contraseñas con BCrypt, `JwtFiltro` que completa `UsuarioActual` desde el token, CORS para el frontend. Las reglas por ruta y `UsuarioActual` ya vienen de la Etapa 6 (D-024). Tests de login, token inválido o vencido, y aislamiento entre perfumerías de punta a punta.
+El login usa `PasswordEncoder` directo, sin `AuthenticationManager` (D-027). Cualquier login fallido responde el mismo 401. Un token inválido en una ruta pública se ignora.
+- ✅ 7.1 jjwt y `JwtService` (generar y validar), clave por variable de entorno
+- ✅ 7.2 Login: `PasswordEncoder` BCrypt, `AuthService`, `AuthController` y tests (D-027)
+- ✅ 7.3 `JwtFiltro` en `SecurityConfig` y tests
+- ✅ 7.4 CORS con orígenes por variable de entorno y tests
+- ✅ 7.5 Test de punta a punta: login y aislamiento entre perfumerías contra MySQL
 
 ### ⬜ Etapa 8 — Base del frontend
 Proyecto Next.js (D-001), arquitectura, routing, servicios de API.

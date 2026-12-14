@@ -64,7 +64,7 @@ El login usa `PasswordEncoder` directo, sin `AuthenticationManager` (D-027). Cua
 - ✅ 7.1 jjwt y `JwtService` (generar y validar), clave por variable de entorno
 - ✅ 7.2 Login: `PasswordEncoder` BCrypt, `AuthService`, `AuthController` y tests (D-027)
 - ✅ 7.3 `JwtFiltro` en `SecurityConfig` y tests
-- ⬜ 7.4 CORS con orígenes por variable de entorno y tests
+- ✅ 7.4 CORS con orígenes por variable de entorno y tests
 - ⬜ 7.5 Test de punta a punta: login y aislamiento entre perfumerías contra MySQL
 
 ### ⬜ Etapa 8 — Base del frontend

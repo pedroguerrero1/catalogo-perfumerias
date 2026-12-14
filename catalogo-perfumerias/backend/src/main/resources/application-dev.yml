@@ -11,3 +11,7 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+# El frontend de Next en local (npm run dev).
+cors:
+  origenes-permitidos: http://localhost:3000

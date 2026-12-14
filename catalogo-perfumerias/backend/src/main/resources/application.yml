@@ -38,3 +38,8 @@ springdoc:
 jwt:
   secreto: ${JWT_SECRETO}
   vencimiento: 8h
+
+# Orígenes que pueden llamar a la API desde el navegador (el panel), separados por coma. Ej.: https://panel.ejemplo.com
+# Sin CORS_ORIGENES no se acepta ninguno. El perfil dev pone el de Next en local.
+cors:
+  origenes-permitidos: ${CORS_ORIGENES:}

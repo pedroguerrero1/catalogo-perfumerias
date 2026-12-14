@@ -42,6 +42,10 @@ Formato:
   5. `SecurityConfig`: `/api/auth/login` y `/api/publico/**` abiertos; `/api/admin/**` exige `ROLE_ADMIN`; sin token o con token inválido → 401.
   6. Los services obtienen la perfumería del usuario autenticado (`UsuarioActual.getPerfumeriaId()`), nunca de la URL ni del body.
   7. El layout de `/admin` redirige al login si no hay token. Es solo comodidad: la seguridad está en el backend.
+- **Detalle (Etapa 7)**:
+  - El token lleva solo `sub` (id del usuario), `iat` y `exp`. La perfumería y el rol se leen de la base en cada request, así nunca quedan desactualizados en un token vigente.
+  - La clave (`JWT_SECRETO`) es Base64 de al menos 32 bytes (256 bits, el mínimo de HS256). Si falta, no es Base64 o es corta, la aplicación no arranca: no hay clave por defecto que pueda llegar a producción.
+  - Un token vencido, mal firmado, sin firma (`alg: none`) o malformado se trata igual que no tener token. Decide la regla de la ruta: 401 en el panel, nada en el catálogo público.
 - **Por qué**: con dominios distintos un header es mucho más simple que cookies entre sitios. Cargar el usuario en cada request mitiga la falta de revocación. jjwt con filtro propio se puede explicar línea por línea, a diferencia de `oauth2-resource-server`, que resuelve casi todo por configuración. El riesgo de `localStorage` es XSS: React escapa el contenido y no se usa `dangerouslySetInnerHTML`. Una cookie httpOnly gestionada por Next queda para la segunda versión.
 
 ## D-003 — Servicio de imágenes
@@ -128,7 +132,7 @@ Formato:
 - **Estado**: decidida (Etapa 2)
 - **Contexto**: no se agregan dependencias sin aprobación explícita. Este es el registro de las aprobadas fuera del stack base.
 - **Decisión**:
-  - `io.jsonwebtoken:jjwt` — generar y validar JWT (D-002).
+  - `io.jsonwebtoken:jjwt` 0.13.0 — generar y validar JWT (D-002). Son tres módulos: `jjwt-api` (el único que usa el código), `jjwt-impl` y `jjwt-jackson` (solo en ejecución). `jjwt-jackson` trae Jackson 2 (`com.fasterxml`), que convive con el Jackson 3 de Spring Boot 4 (`tools.jackson`) porque son paquetes distintos; Spring Boot gestiona la versión de ambos y la API sigue serializando con Jackson 3.
   - `com.cloudinary:cloudinary-http5` — subir y borrar imágenes en Cloudinary (D-003).
   - `com.mercadopago:sdk-java` — crear preferencias de Checkout Pro y consultar pagos (D-016).
   - `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.2.0 — documentación OpenAPI y Swagger UI generadas desde los controllers (D-026). Se fija la 3.2.0 porque está compilada contra Spring Boot 4.1.2, la misma versión del proyecto; la 3.3.0 ya apunta a Spring Boot 4.2.

@@ -4,3 +4,7 @@
 spring:
   datasource:
     url: ${DB_URL_TEST:jdbc:mysql://localhost:3306/catalogo_test}
+
+# Clave fija solo para tests: no firma tokens de ningún ambiente real.
+jwt:
+  secreto: dGVzdHMtY2F0YWxvZ28tcGVyZnVtZXJpYXMtY2xhdmUtMzJieXRlcw==

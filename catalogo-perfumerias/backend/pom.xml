@@ -17,6 +17,8 @@
 		<java.version>25</java.version>
 		<!-- springdoc no la gestiona Spring Boot. 3.2.0 está compilada contra Spring Boot 4.1.2 (D-012). -->
 		<springdoc.version>3.2.0</springdoc.version>
+		<!-- jjwt tampoco la gestiona Spring Boot (D-002, D-012). -->
+		<jjwt.version>0.13.0</jjwt.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -47,6 +49,26 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>${springdoc.version}</version>
+		</dependency>
+		<!-- JWT (D-002). El código solo usa jjwt-api; impl y jackson se necesitan recién al ejecutar. -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>${jjwt.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- Usa Jackson 2 (com.fasterxml), que convive con el Jackson 3 de Spring Boot 4 (tools.jackson):
+		     son paquetes distintos y Spring Boot gestiona la versión de los dos. -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
 		</dependency>
 
 		<dependency>

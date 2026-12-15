@@ -139,6 +139,7 @@ Formato:
   - `com.cloudinary:cloudinary-http5` — subir y borrar imágenes en Cloudinary (D-003).
   - `com.mercadopago:sdk-java` — crear preferencias de Checkout Pro y consultar pagos (D-016).
   - `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.2.0 — documentación OpenAPI y Swagger UI generadas desde los controllers (D-026). Se fija la 3.2.0 porque está compilada contra Spring Boot 4.1.2, la misma versión del proyecto; la 3.3.0 ya apunta a Spring Boot 4.2.
+  - Frontend (D-028): `next`, `react` y `react-dom` (stack base, D-001); `eslint` y `eslint-config-next` (los trae `create-next-app`); `vitest`, `@vitejs/plugin-react`, `jsdom`, `@testing-library/react` y `@testing-library/dom` para los tests (Etapa 8.2).
 - **Por qué**: cada una resuelve una decisión ya tomada y evita implementar a mano criptografía o un cliente HTTP.
 
 ## D-013 — Aislamiento de las relaciones entre tablas de una perfumería
@@ -318,3 +319,18 @@ Formato:
   - Respuesta: `{ "token": "..." }`. El panel saca el resto (nombre de la perfumería, etc.) de los endpoints del panel.
   - Limitar intentos (fuerza bruta) queda fuera del MVP: hoy hay pocos admins y BCrypt hace cada intento lento. Se reevalúa en el deploy (Etapa 15).
 - **Por qué**: son unas pocas líneas que se explican de punta a punta, sin magia de configuración. Un mensaje distinto por caso le diría a un atacante qué emails existen y cuáles están activos.
+
+## D-028 — Base del frontend: estilos, tests y lint
+- **Estado**: decidida (Etapa 8)
+- **Contexto**: hay que crear el proyecto de Next.js (D-001) y decidir con qué se escriben los estilos, con qué se prueba y cómo se revisa el código, sin sumar tecnologías que no hagan falta.
+- **Alternativas**:
+  1. *Estilos*: CSS Modules (vienen con Next) o Tailwind. Tailwind es más rápido de escribir, pero suma una tecnología y empuja hacia un aspecto de plantilla genérica, que spec.md pide evitar.
+  2. *Tests*: Vitest + React Testing Library o Jest. Next tiene guía oficial para los dos; Jest necesita más configuración para entender JavaScript moderno (módulos ES, JSX).
+  3. *Lint*: ESLint con `eslint-config-next`, Biome o nada.
+- **Decisión**:
+  - `create-next-app` 16.5 con JavaScript, App Router, carpeta `src/`, alias `@/` y la opción `--empty` (sin la plantilla de ejemplo). Sin React Compiler ni Cache Components: el MVP usa render dinámico sin caché (D-001).
+  - Estilos con CSS Modules y variables CSS. El color principal de cada perfumería se aplica como variable.
+  - Tests con Vitest + React Testing Library + jsdom. Ninguna de las dos herramientas soporta Server Components `async`: se prueban los services, las utilidades y los componentes cliente; las páginas del servidor quedan para una prueba de punta a punta si hace falta más adelante.
+  - ESLint con `eslint-config-next/core-web-vitals`, que avisa sobre errores de React y de performance propios de Next.
+  - Dos variables para la URL de la API: `API_URL` para el servidor de Next (catálogo público) y `NEXT_PUBLIC_API_URL` para el navegador (panel). La segunda queda dentro del JavaScript que se descarga, así que nunca lleva secretos.
+- **Por qué**: CSS Modules no agrega nada al proyecto y alcanza para un diseño minimalista; los estilos quedan junto a cada componente y sin choques de nombres. Vitest se configura en un archivo y corre rápido. El lint de Next es el estándar del framework y no hay que mantener reglas propias. Separar las dos URLs permite que en producción el servidor de Next llame a la API por una dirección interna mientras el navegador usa la pública.

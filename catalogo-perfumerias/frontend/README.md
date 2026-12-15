@@ -8,6 +8,7 @@ Next no tiene lógica de negocio: muestra datos de la API de Spring y arma URLs.
 - `npm run dev` — servidor de desarrollo en http://localhost:3000 (el backend tiene que estar levantado con el perfil dev)
 - `npm run build` — build de producción
 - `npm run lint` — ESLint
+- `npm test` — tests con Vitest (una pasada); `npm run test:watch` los vuelve a correr al guardar
 
 ## Variables de entorno
 Copiar `.env.example` como `.env.local`. Ver los comentarios de cada variable.
@@ -20,5 +21,7 @@ Copiar `.env.example` como `.env.local`. Ver los comentarios de cada variable.
 - `context/` — contextos de React (ej.: sesión del panel)
 - `utils/` — funciones puras (formatos, armado de URLs)
 - `styles/` — estilos globales y variables CSS
+
+Los archivos con JSX usan `.jsx`; el resto, `.js` (D-028). Cada test va al lado del archivo que prueba: `page.test.jsx` junto a `page.jsx`.
 
 Las carpetas se crean cuando una tarea las necesita: Git no guarda carpetas vacías.

@@ -336,3 +336,21 @@ Formato:
   - ESLint con `eslint-config-next/core-web-vitals`, que avisa sobre errores de React y de performance propios de Next.
   - Dos variables para la URL de la API: `API_URL` para el servidor de Next (catálogo público) y `NEXT_PUBLIC_API_URL` para el navegador (panel). La segunda queda dentro del JavaScript que se descarga, así que nunca lleva secretos.
 - **Por qué**: CSS Modules no agrega nada al proyecto y alcanza para un diseño minimalista; los estilos quedan junto a cada componente y sin choques de nombres. Vitest se configura en un archivo y corre rápido. El lint de Next es el estándar del framework y no hay que mantener reglas propias. Separar las dos URLs permite que en producción el servidor de Next llame a la API por una dirección interna mientras el navegador usa la pública.
+
+## D-029 — Rutas del catálogo público y páginas de error
+- **Estado**: decidida (Etapa 8)
+- **Contexto**: cada perfumería vive en `/{slug}` (D-004). El layout, la página y los metadatos necesitan los datos de la perfumería, y hay que distinguir "no existe" de "la API no responde".
+- **Alternativas**:
+  1. Cada parte llama a la API por su cuenta: tres llamadas iguales por página.
+  2. Una función del service envuelta en `cache()` de React, que comparte el resultado durante un mismo request.
+- **Decisión**: opción 2.
+  - `obtenerPerfumeriaPublica(slug)` devuelve los datos o `null` si la API responde 404. Cualquier otro error (sin conexión, 500) se propaga: no se convierte en "no existe".
+  - Un texto que no tiene formato de slug (`/favicon.ico`, mayúsculas) devuelve `null` sin llamar a la API.
+  - El layout y la página llaman a `notFound()` cada uno por su cuenta: Next los renderiza en paralelo, así que la verificación del layout no protege a la página.
+  - `generateMetadata` devuelve `{}` cuando no hay perfumería, en vez de llamar a `notFound()`: así el HTML de la 404 trae el título "Página no encontrada". Con `notFound()` ahí, Next 16 la manda sin `<title>`.
+  - El título usa un template (`%s | Nombre de la perfumería`) para que las páginas de producto y categoría (Etapa 9) solo pongan su parte.
+  - `app/not-found.jsx`: 404 de todo el sitio. Next responde status 404 y agrega `noindex`. En una ruta dinámica el texto de la 404 lo dibuja el navegador (el HTML trae el status, el título y el `noindex`); es comportamiento de Next con streaming y no afecta al SEO.
+  - `app/error.jsx`: errores que no son 404 (backend caído). La respuesta sale con status 500, así Google no indexa una página rota, y el botón usa `retry()`, que en Next 16 vuelve a pedir la página al servidor.
+  - `/admin` es una ruta fija: gana sobre `[slug]` y lleva `robots: noindex, nofollow`.
+- **Por qué**: una sola llamada a la API por página sin inventar una caché propia. Separar el 404 del error de conexión evita que una caída del backend haga que Google vea "esta perfumería no existe". El chequeo de formato ahorra llamadas inútiles a la API por pedidos automáticos del navegador.
+

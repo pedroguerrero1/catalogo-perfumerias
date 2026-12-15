@@ -72,7 +72,7 @@ Proyecto Next.js (D-001), arquitectura, routing, servicios de API.
 Estilos con CSS Modules, tests con Vitest + React Testing Library, ESLint de Next (D-028). El login del panel se adelanta acá porque cierra lo de la Etapa 7; los listados y formularios siguen en la Etapa 10.
 - ✅ 8.1 Proyecto Next.js 16 en `frontend/` (JavaScript, App Router, `src/`), variables de entorno y D-028
 - ✅ 8.2 Vitest + React Testing Library y primer test (`npm test`); archivos con JSX en `.jsx` (D-028)
-- ⬜ 8.3 Cliente de la API (`services/api.js`): URL por variable de entorno, errores `ProblemDetail` (D-023), token del panel, y tests
+- ✅ 8.3 Cliente de la API (`services/api.js`): URL por variable de entorno, errores `ProblemDetail` (D-023), token del panel, y tests
 - ⬜ 8.4 Rutas: `/[slug]` con la perfumería desde la API, 404 si no existe, metadatos SEO; `/admin` reservado (D-004)
 - ⬜ 8.5 Login del panel: contexto de sesión con el token (D-002), `/admin/login` y protección de `/admin`
 - ⬜ 8.6 Estilos base: variables CSS, mobile-first y color principal de la perfumería

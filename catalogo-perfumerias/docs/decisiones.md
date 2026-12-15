@@ -354,3 +354,17 @@ Formato:
   - `/admin` es una ruta fija: gana sobre `[slug]` y lleva `robots: noindex, nofollow`.
 - **Por qué**: una sola llamada a la API por página sin inventar una caché propia. Separar el 404 del error de conexión evita que una caída del backend haga que Google vea "esta perfumería no existe". El chequeo de formato ahorra llamadas inútiles a la API por pedidos automáticos del navegador.
 
+## D-030 — Sesión del panel en el frontend
+- **Estado**: decidida (Etapa 8)
+- **Contexto**: el panel guarda el JWT en `localStorage` (D-002). Hay que leerlo sin romper el render del servidor (donde no existe `localStorage`), mandarlo en cada llamada y reaccionar cuando deja de servir.
+- **Alternativas**:
+  1. *Leer el token*: `useEffect` + `useState` al montar, o `useSyncExternalStore`. El primero muestra un render sin sesión y después otro con sesión, y el lint de React (`eslint-plugin-react-hooks` 7) marca el `setState` dentro del efecto.
+  2. *Proteger las rutas*: `middleware` de Next (corre en el servidor, que no ve `localStorage`), o un layout cliente que redirige.
+- **Decisión**:
+  - `SesionContext` lee el token con `useSyncExternalStore`: en el servidor vale `undefined` ("todavía no se sabe"), en el navegador el valor guardado o `null`. Escucha el evento `storage`, así cerrar sesión en una pestaña la cierra en todas.
+  - Expone `iniciarSesion`, `cerrarSesion` y `llamarApiConSesion`, que agrega el token a `llamarApi` (D-028) y, ante un 401 (token vencido o usuario desactivado), cierra la sesión.
+  - Grupo de rutas `app/admin/(protegido)/`: su layout manda a `/admin/login` sin token y no muestra nada mientras se lee la sesión. `/admin/login` queda fuera del grupo. El grupo no aparece en la URL.
+  - `app/admin/layout.jsx` provee la sesión y pone `noindex, nofollow` a todo el panel.
+  - El formulario de login no valida por su cuenta: muestra el mensaje del backend (el 401 genérico de D-027 o el primer error de campo de D-023).
+- **Por qué**: `useSyncExternalStore` es la forma que React ofrece para leer algo que vive fuera de React, y evita el doble render. La redirección es comodidad para el usuario: la seguridad la pone el backend, que valida el token en cada request (CLAUDE.md, multi-tenant). Cerrar la sesión ante cualquier 401 lleva al login en vez de dejar un panel que no puede cargar nada.
+

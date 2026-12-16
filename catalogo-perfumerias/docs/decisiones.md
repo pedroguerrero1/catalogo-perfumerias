@@ -139,6 +139,7 @@ Formato:
   - `com.cloudinary:cloudinary-http5` — subir y borrar imágenes en Cloudinary (D-003).
   - `com.mercadopago:sdk-java` — crear preferencias de Checkout Pro y consultar pagos (D-016).
   - `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.2.0 — documentación OpenAPI y Swagger UI generadas desde los controllers (D-026). Se fija la 3.2.0 porque está compilada contra Spring Boot 4.1.2, la misma versión del proyecto; la 3.3.0 ya apunta a Spring Boot 4.2.
+  - Frontend (D-028): `next`, `react` y `react-dom` (stack base, D-001); `eslint` y `eslint-config-next` (los trae `create-next-app`); `vitest`, `@vitejs/plugin-react`, `jsdom`, `@testing-library/react` y `@testing-library/dom` para los tests (Etapa 8.2).
 - **Por qué**: cada una resuelve una decisión ya tomada y evita implementar a mano criptografía o un cliente HTTP.
 
 ## D-013 — Aislamiento de las relaciones entre tablas de una perfumería
@@ -318,3 +319,57 @@ Formato:
   - Respuesta: `{ "token": "..." }`. El panel saca el resto (nombre de la perfumería, etc.) de los endpoints del panel.
   - Limitar intentos (fuerza bruta) queda fuera del MVP: hoy hay pocos admins y BCrypt hace cada intento lento. Se reevalúa en el deploy (Etapa 15).
 - **Por qué**: son unas pocas líneas que se explican de punta a punta, sin magia de configuración. Un mensaje distinto por caso le diría a un atacante qué emails existen y cuáles están activos.
+
+## D-028 — Base del frontend: estilos, tests y lint
+- **Estado**: decidida (Etapa 8)
+- **Contexto**: hay que crear el proyecto de Next.js (D-001) y decidir con qué se escriben los estilos, con qué se prueba y cómo se revisa el código, sin sumar tecnologías que no hagan falta.
+- **Alternativas**:
+  1. *Estilos*: CSS Modules (vienen con Next) o Tailwind. Tailwind es más rápido de escribir, pero suma una tecnología y empuja hacia un aspecto de plantilla genérica, que spec.md pide evitar.
+  2. *Tests*: Vitest + React Testing Library o Jest. Next tiene guía oficial para los dos; Jest necesita más configuración para entender JavaScript moderno (módulos ES, JSX).
+  3. *Lint*: ESLint con `eslint-config-next`, Biome o nada.
+- **Decisión**:
+  - `create-next-app` 16.5 con JavaScript, App Router, carpeta `src/`, alias `@/` y la opción `--empty` (sin la plantilla de ejemplo). Sin React Compiler ni Cache Components: el MVP usa render dinámico sin caché (D-001).
+  - Estilos con CSS Modules y variables CSS. El color principal de cada perfumería se aplica como variable.
+  - `styles/globals.css` tiene solo las variables de diseño (colores, fuentes, escala de espacios, radio, ancho máximo), un reset mínimo, la base de los elementos HTML y dos utilidades compartidas (`.contenedor` y `.boton`). Todo lo demás va en el CSS Module de cada componente. Mobile-first: la base es para celulares y las media queries agregan para pantallas anchas.
+  - Paleta neutra y cálida, con el color de la perfumería en pocos lugares (línea del encabezado, botones, foco): el protagonismo es de los productos (spec: diseño sobrio).
+  - El layout de `[slug]` pone `--color-principal` y `--color-principal-texto` en el `style` de su contenedor (`utils/colores.js`). El color se vuelve a validar (`#RRGGBB`) aunque el backend ya lo valide, porque termina dentro de un atributo `style`; uno inválido usa el de la plataforma. El texto sobre el color es blanco u oscuro según el contraste WCAG, así cualquier color deja los botones legibles.
+  - Fuentes con `next/font/google` (incluido en Next, no es una dependencia): Cormorant Garamond para títulos y Manrope para texto. Se descargan al hacer el build y se sirven desde el propio sitio: el navegador no llama a Google y el texto no salta al cargar. El build necesita internet.
+  - Foco visible solo con teclado (`:focus-visible`), áreas táctiles de 44 px y transiciones apagadas con `prefers-reduced-motion`.
+  - Tests con Vitest + React Testing Library + jsdom. Ninguna de las dos herramientas soporta Server Components `async`: se prueban los services, las utilidades y los componentes cliente; las páginas del servidor quedan para una prueba de punta a punta si hace falta más adelante.
+  - Los archivos con JSX llevan extensión `.jsx` (componentes, páginas, layouts y sus tests); `.js` queda para lo que no tiene JSX (services, utilidades, configuración). Next acepta JSX en `.js`, pero Vite (el motor de Vitest) no, y habilitarlo requiere una opción interna de Vite. Con `.jsx` funciona sin configuración y se ve a simple vista qué archivo renderiza algo.
+  - `vitest.config.mjs` repite el alias `@/` de `jsconfig.json` y un `vitest.setup.js` desmonta lo renderizado después de cada test. Los tests van junto al archivo que prueban (`page.test.jsx` al lado de `page.jsx`): en `app/` Next solo convierte en ruta los archivos con nombres reservados (`page`, `layout`, etc.). `npm test` corre una vez (`vitest run`) y `npm run test:watch` queda escuchando cambios.
+  - ESLint con `eslint-config-next/core-web-vitals`, que avisa sobre errores de React y de performance propios de Next.
+  - Dos variables para la URL de la API: `API_URL` para el servidor de Next (catálogo público) y `NEXT_PUBLIC_API_URL` para el navegador (panel). La segunda queda dentro del JavaScript que se descarga, así que nunca lleva secretos.
+- **Por qué**: CSS Modules no agrega nada al proyecto y alcanza para un diseño minimalista; los estilos quedan junto a cada componente y sin choques de nombres. Vitest se configura en un archivo y corre rápido. El lint de Next es el estándar del framework y no hay que mantener reglas propias. Separar las dos URLs permite que en producción el servidor de Next llame a la API por una dirección interna mientras el navegador usa la pública.
+
+## D-029 — Rutas del catálogo público y páginas de error
+- **Estado**: decidida (Etapa 8)
+- **Contexto**: cada perfumería vive en `/{slug}` (D-004). El layout, la página y los metadatos necesitan los datos de la perfumería, y hay que distinguir "no existe" de "la API no responde".
+- **Alternativas**:
+  1. Cada parte llama a la API por su cuenta: tres llamadas iguales por página.
+  2. Una función del service envuelta en `cache()` de React, que comparte el resultado durante un mismo request.
+- **Decisión**: opción 2.
+  - `obtenerPerfumeriaPublica(slug)` devuelve los datos o `null` si la API responde 404. Cualquier otro error (sin conexión, 500) se propaga: no se convierte en "no existe".
+  - Un texto que no tiene formato de slug (`/favicon.ico`, mayúsculas) devuelve `null` sin llamar a la API.
+  - El layout y la página llaman a `notFound()` cada uno por su cuenta: Next los renderiza en paralelo, así que la verificación del layout no protege a la página.
+  - `generateMetadata` devuelve `{}` cuando no hay perfumería, en vez de llamar a `notFound()`: así el HTML de la 404 trae el título "Página no encontrada". Con `notFound()` ahí, Next 16 la manda sin `<title>`.
+  - El título usa un template (`%s | Nombre de la perfumería`) para que las páginas de producto y categoría (Etapa 9) solo pongan su parte.
+  - `app/not-found.jsx`: 404 de todo el sitio. Next responde status 404 y agrega `noindex`. En una ruta dinámica el texto de la 404 lo dibuja el navegador (el HTML trae el status, el título y el `noindex`); es comportamiento de Next con streaming y no afecta al SEO.
+  - `app/error.jsx`: errores que no son 404 (backend caído). La respuesta sale con status 500, así Google no indexa una página rota, y el botón usa `retry()`, que en Next 16 vuelve a pedir la página al servidor.
+  - `/admin` es una ruta fija: gana sobre `[slug]` y lleva `robots: noindex, nofollow`.
+- **Por qué**: una sola llamada a la API por página sin inventar una caché propia. Separar el 404 del error de conexión evita que una caída del backend haga que Google vea "esta perfumería no existe". El chequeo de formato ahorra llamadas inútiles a la API por pedidos automáticos del navegador.
+
+## D-030 — Sesión del panel en el frontend
+- **Estado**: decidida (Etapa 8)
+- **Contexto**: el panel guarda el JWT en `localStorage` (D-002). Hay que leerlo sin romper el render del servidor (donde no existe `localStorage`), mandarlo en cada llamada y reaccionar cuando deja de servir.
+- **Alternativas**:
+  1. *Leer el token*: `useEffect` + `useState` al montar, o `useSyncExternalStore`. El primero muestra un render sin sesión y después otro con sesión, y el lint de React (`eslint-plugin-react-hooks` 7) marca el `setState` dentro del efecto.
+  2. *Proteger las rutas*: `middleware` de Next (corre en el servidor, que no ve `localStorage`), o un layout cliente que redirige.
+- **Decisión**:
+  - `SesionContext` lee el token con `useSyncExternalStore`: en el servidor vale `undefined` ("todavía no se sabe"), en el navegador el valor guardado o `null`. Escucha el evento `storage`, así cerrar sesión en una pestaña la cierra en todas.
+  - Expone `iniciarSesion`, `cerrarSesion` y `llamarApiConSesion`, que agrega el token a `llamarApi` (D-028) y, ante un 401 (token vencido o usuario desactivado), cierra la sesión.
+  - Grupo de rutas `app/admin/(protegido)/`: su layout manda a `/admin/login` sin token y no muestra nada mientras se lee la sesión. `/admin/login` queda fuera del grupo. El grupo no aparece en la URL.
+  - `app/admin/layout.jsx` provee la sesión y pone `noindex, nofollow` a todo el panel.
+  - El formulario de login no valida por su cuenta: muestra el mensaje del backend (el 401 genérico de D-027 o el primer error de campo de D-023).
+- **Por qué**: `useSyncExternalStore` es la forma que React ofrece para leer algo que vive fuera de React, y evita el doble render. La redirección es comodidad para el usuario: la seguridad la pone el backend, que valida el token en cada request (CLAUDE.md, multi-tenant). Cerrar la sesión ante cualquier 401 lleva al login en vez de dejar un panel que no puede cargar nada.
+

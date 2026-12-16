@@ -1,0 +1,14 @@
+.inicio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding-block: var(--espacio-6);
+}
+
+.perfumeria {
+  color: var(--color-texto-suave);
+}
+
+.error {
+  color: var(--color-error);
+}

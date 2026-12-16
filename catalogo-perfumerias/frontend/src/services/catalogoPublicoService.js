@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { esSlugValido } from "@/utils/slug";
-import { ErrorApi, llamarApi } from "./api";
+import { llamarApi, llamarApiSiExiste } from "./api";
 
 // Categorías y marcas del catálogo público (tarea 9.4): menú, opciones de los filtros y página de categoría.
 // El backend devuelve solo las que tienen algún producto activo, ordenadas por nombre.
@@ -18,13 +18,5 @@ export const obtenerCategoriaPublica = cache(async (slug, slugCategoria) => {
   if (!esSlugValido(slugCategoria)) {
     return null;
   }
-  try {
-    return await llamarApi(`/api/publico/${slug}/categorias/${slugCategoria}`);
-  } catch (error) {
-    if (error instanceof ErrorApi && error.status === 404) {
-      return null;
-    }
-    // Backend caído o error 500: no es "no existe". Lo muestra app/error.jsx.
-    throw error;
-  }
+  return llamarApiSiExiste(`/api/publico/${slug}/categorias/${slugCategoria}`);
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ErrorApi, llamarApi } from "./api";
+import { ErrorApi, llamarApi, llamarApiSiExiste } from "./api";
 
 // Respuesta JSON como la que manda Spring.
 function respuestaJson(cuerpo, status = 200, tipo = "application/json") {
@@ -174,5 +174,37 @@ describe("llamarApi", () => {
       expect(error.status).toBe(0);
       expect(error.message).toMatch(/no se pudo conectar/i);
     });
+  });
+});
+
+describe("llamarApiSiExiste", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "http://navegador.test");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("devuelve el JSON si existe", async () => {
+    vi.mocked(fetch).mockResolvedValue(respuestaJson({ slug: "lumiere" }));
+
+    expect(await llamarApiSiExiste("/api/publico/lumiere")).toEqual({ slug: "lumiere" });
+  });
+
+  it("si la API responde 404 devuelve null", async () => {
+    vi.mocked(fetch).mockResolvedValue(respuestaJson({ detail: "Perfumería no encontrada: x" }, 404));
+
+    expect(await llamarApiSiExiste("/api/publico/x")).toBeNull();
+  });
+
+  it("un error que no es 404 se propaga: no se confunde con un recurso inexistente", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("fetch failed"));
+
+    const error = await errorDe(llamarApiSiExiste("/api/publico/lumiere"));
+
+    expect(error.status).toBe(0);
   });
 });

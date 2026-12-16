@@ -1,12 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ErrorApi, llamarApi } from "./api";
+import { llamarApi, llamarApiSiExiste } from "./api";
 import { listarProductos, obtenerProductoPublico } from "./productoPublicoService";
 
-// Se reemplaza solo llamarApi: ErrorApi sigue siendo la clase real.
-vi.mock("./api", async (importOriginal) => ({
-  ...(await importOriginal()),
-  llamarApi: vi.fn(),
-}));
+// El 404 → null lo prueba api.test.js (llamarApiSiExiste).
+vi.mock("./api", () => ({ llamarApi: vi.fn(), llamarApiSiExiste: vi.fn() }));
 
 describe("listarProductos", () => {
   beforeEach(() => {
@@ -38,32 +35,22 @@ describe("listarProductos", () => {
 
 describe("obtenerProductoPublico", () => {
   beforeEach(() => {
-    vi.mocked(llamarApi).mockReset();
+    vi.mocked(llamarApiSiExiste).mockReset();
   });
 
   it("pide el producto por slug dentro de la perfumería", async () => {
-    vi.mocked(llamarApi).mockResolvedValue({ id: 1, nombre: "Sauvage" });
+    vi.mocked(llamarApiSiExiste).mockResolvedValue({ id: 1, nombre: "Sauvage" });
 
     const producto = await obtenerProductoPublico("lumiere", "dior-sauvage-edp-100ml");
 
-    expect(llamarApi).toHaveBeenCalledWith("/api/publico/lumiere/productos/dior-sauvage-edp-100ml");
+    expect(llamarApiSiExiste).toHaveBeenCalledWith("/api/publico/lumiere/productos/dior-sauvage-edp-100ml");
     expect(producto.nombre).toBe("Sauvage");
   });
 
-  it("si la API responde 404 (no existe o está inactivo) devuelve null", async () => {
-    vi.mocked(llamarApi).mockRejectedValue(new ErrorApi({ status: 404, mensaje: "Producto no encontrado" }));
 
-    expect(await obtenerProductoPublico("lumiere", "dior-alien-edp-60ml")).toBeNull();
-  });
-
-  it("un error que no es 404 se propaga", async () => {
-    vi.mocked(llamarApi).mockRejectedValue(new ErrorApi({ status: 500, mensaje: "Error" }));
-
-    await expect(obtenerProductoPublico("lumiere", "dior-sauvage-edp-100ml")).rejects.toMatchObject({ status: 500 });
-  });
 
   it("un texto que no puede ser un slug devuelve null sin llamar a la API", async () => {
     expect(await obtenerProductoPublico("lumiere", "Sauvage.jpg")).toBeNull();
-    expect(llamarApi).not.toHaveBeenCalled();
+    expect(llamarApiSiExiste).not.toHaveBeenCalled();
   });
 });

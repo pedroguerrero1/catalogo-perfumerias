@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { esSlugValido } from "@/utils/slug";
-import { ErrorApi, llamarApi } from "./api";
+import { llamarApi, llamarApiSiExiste } from "./api";
 
 // Productos del catálogo público (D-031). Devuelve la página tal cual la arma el backend (D-025):
 // { contenido, pagina, tamanio, totalElementos, totalPaginas }.
@@ -26,13 +26,5 @@ export const obtenerProductoPublico = cache(async (slug, slugProducto) => {
   if (!esSlugValido(slugProducto)) {
     return null;
   }
-  try {
-    return await llamarApi(`/api/publico/${slug}/productos/${slugProducto}`);
-  } catch (error) {
-    if (error instanceof ErrorApi && error.status === 404) {
-      return null;
-    }
-    // Backend caído o error 500: no es "no existe". Lo muestra app/error.jsx.
-    throw error;
-  }
+  return llamarApiSiExiste(`/api/publico/${slug}/productos/${slugProducto}`);
 });

@@ -77,9 +77,19 @@ Estilos con CSS Modules, tests con Vitest + React Testing Library, ESLint de Nex
 - ✅ 8.5 Login del panel: contexto de sesión con el token (D-002), `/admin/login` y protección de `/admin`
 - ✅ 8.6 Estilos base: variables CSS, mobile-first y color principal de la perfumería
 
-### ⬜ Etapa 9 — Catálogo público
+### 🟡 Etapa 9 — Catálogo público
 Listado, filtros, búsqueda, paginación, detalle, SEO básico por página.
 La búsqueda no distingue mayúsculas ni tildes ("DIOR" encuentra "Dior", "lancome" encuentra "Lancôme") y acepta texto parcial ("sauv" encuentra "Sauvage"). Lo resuelve la collation `ai_ci` (D-015); se cubre con un test de repositorio contra MySQL.
+Consulta con JPA Specifications (D-031). Fuera de esta etapa: botón de WhatsApp e imágenes reales (Etapa 11; sin imagen se muestra un placeholder), carrito (Etapa 12).
+- ✅ 9.1 Consulta del listado público con filtros (Specifications) y test contra MySQL (D-031)
+- ⬜ 9.2 `ProductoPublicoService`: DTO público, orden público, detalle por slug, perfumería o producto inactivo → 404, y tests
+- ⬜ 9.3 Controller público de productos (listado con filtros y detalle) y tests
+- ⬜ 9.4 Categorías y marcas públicas (menú, opciones de filtro y categoría por slug) y tests
+- ⬜ 9.5 Frontend: service público, tarjeta de producto y grilla paginada en `/[slug]`
+- ⬜ 9.6 Frontend: búsqueda, filtros y orden en la URL (formulario GET), `noindex` con filtros
+- ⬜ 9.7 Frontend: página de categoría `/[slug]/categorias/[categoria]`
+- ⬜ 9.8 Frontend: detalle de producto `/[slug]/productos/[producto]` con metadatos, canonical y Open Graph
+- ⬜ 9.9 `sitemap.xml` y `robots.txt`
 
 ### ⬜ Etapa 10 — Panel administrativo
 CRUD de productos, marcas y categorías; stock; configuración de la perfumería.

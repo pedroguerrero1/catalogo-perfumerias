@@ -373,3 +373,19 @@ Formato:
   - El formulario de login no valida por su cuenta: muestra el mensaje del backend (el 401 genérico de D-027 o el primer error de campo de D-023).
 - **Por qué**: `useSyncExternalStore` es la forma que React ofrece para leer algo que vive fuera de React, y evita el doble render. La redirección es comodidad para el usuario: la seguridad la pone el backend, que valida el token en cada request (CLAUDE.md, multi-tenant). Cerrar la sesión ante cualquier 401 lleva al login en vez de dejar un panel que no puede cargar nada.
 
+
+## D-031 — Consulta del listado público con filtros
+- **Estado**: decidida (Etapa 9)
+- **Contexto**: el catálogo público lista productos con filtros opcionales (búsqueda, marca, categoría, género, rango de precio) que pueden llegar en cualquier combinación. Siempre se filtra por perfumería y solo se muestran los activos (D-009).
+- **Alternativas**:
+  1. `@Query` con `(:marca IS NULL OR p.marca.id = :marca)` por cada filtro. Una sola consulta, pero larga y difícil de leer, y MySQL aprovecha peor los índices con esas condiciones.
+  2. JPA Specifications (`JpaSpecificationExecutor`, viene con Spring Data JPA): cada filtro es una condición chica y solo se agrega al WHERE si llegó.
+  3. Querydsl: consultas tipadas, pero suma una dependencia y generación de código.
+- **Decisión**: opción 2.
+  - `ProductoSpecifications.catalogoPublico(perfumeriaId, filtro)` arma la consulta. La perfumería y `activo = true` van siempre; el resto según `FiltroCatalogoDTO`.
+  - La búsqueda es `LIKE %texto%` sobre el nombre del producto **y** el de la marca: "DIOR" encuentra los productos de Dior aunque la palabra no esté en el nombre.
+  - No se pasa a minúsculas ni se sacan tildes en Java: lo resuelve la collation `utf8mb4_0900_ai_ci` (D-015). Un test contra MySQL lo comprueba.
+  - `%` y `_` que escribe el usuario se escapan, con `!` como carácter de escape (la barra invertida también escapa dentro de los textos de MySQL y rompe el `ESCAPE '\'`).
+  - `findAll(Specification, Pageable)` se redeclara con `@EntityGraph` para traer marca, categoría y tipo en el mismo SELECT, como el listado del panel.
+  - El DTO público no expone el stock exacto ni los datos internos (`imagenId`, `activo`): solo si está disponible.
+- **Por qué**: se lee como la lista de filtros que es, cada condición se prueba por separado y no suma dependencias. `LIKE %texto%` no usa índice, pero el catálogo de una perfumería son cientos de productos ya filtrados por `perfumeria_id`; un índice FULLTEXT no busca texto parcial ("sauv") y no vale la complejidad en el MVP.

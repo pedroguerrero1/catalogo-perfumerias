@@ -403,3 +403,19 @@ Formato:
   - Con búsqueda, filtros u otro orden: `noindex, follow`. Google no indexa las combinaciones, pero sigue los enlaces a los productos. La paginación sin filtros sí se indexa.
   - La búsqueda queda siempre a la vista; los demás filtros van en un `<details>`, abierto si hay alguno aplicado.
 - **Por qué**: es el comportamiento estándar de la web, no depende de JavaScript para funcionar y deja una sola URL por combinación de filtros. Si más adelante se quiere aplicar el filtro al cambiar un select sin tocar "Aplicar", se suma un componente cliente chico encima del mismo formulario.
+
+## D-033 — Metadatos del detalle de producto y URL pública del sitio
+- **Estado**: decidida (Etapa 9)
+- **Contexto**: el detalle de producto es la página que más se comparte (WhatsApp, redes) y la que Google indexa por cada perfume. El canonical y Open Graph necesitan URLs absolutas, y Next no sabe en qué dominio está publicado el sitio.
+- **Alternativas**:
+  1. *URL del sitio*: tomarla de los headers del request (`Host`). No necesita configuración, pero el header lo manda el cliente y detrás de un proxy puede no ser el dominio público.
+  2. Variable de entorno `SITIO_URL` como `metadataBase`. Una línea más de configuración; el dominio es siempre el que se eligió.
+- **Decisión**: opción 2.
+  - `utils/sitio.js` lee `SITIO_URL` y falla con un mensaje claro si falta, como `API_URL`. Solo la usa el servidor (sin `NEXT_PUBLIC_`).
+  - `metadataBase` va en el layout de `[slug]` y no en el raíz: solo el catálogo público la necesita, y el panel no depende de ella. Las páginas de adentro usan URLs relativas.
+  - Título: marca, nombre, tipo y mililitros ("Dior Sauvage EDP 100 ml"), que distingue el frasco del decant del mismo perfume. El template del layout agrega la perfumería.
+  - Descripción: siempre empieza con el producto, la perfumería y el precio, y sigue con la descripción cargada, recortada a 160 caracteres en un espacio. Así es única aunque la descripción falte o sea corta.
+  - Canonical a `/{slug}/productos/{producto}` sin parámetros: un enlace con `?utm_source=...` cuenta como la misma página.
+  - Open Graph `website` con título, descripción, URL, `siteName` (la perfumería) y `es_AR`. Imagen: la del producto o, si no tiene, el logo de la perfumería. Next no combina `openGraph` entre segmentos: cada página pone el suyo completo.
+  - Producto inexistente, de otra perfumería o inactivo: 404 (D-009). Sin stock: 200 con "Sin stock" a la vista.
+- **Por qué**: el dominio público es configuración del deploy, no algo que deba adivinarse de un header que controla el cliente. El título y la descripción repiten lo que la gente busca (marca, perfume, presentación, precio) sin depender de que la perfumería cargue textos SEO por producto.

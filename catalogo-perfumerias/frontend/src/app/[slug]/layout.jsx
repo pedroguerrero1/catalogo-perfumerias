@@ -3,6 +3,7 @@ import EncabezadoPerfumeria from "@/components/catalogo/EncabezadoPerfumeria";
 import { listarCategorias } from "@/services/catalogoPublicoService";
 import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
 import { variablesDeColor } from "@/utils/colores";
+import { urlDelSitio } from "@/utils/sitio";
 
 // Título y descripción de la perfumería (D-001). Las páginas internas (producto, categoría)
 // van a poner su propio título, y el template le agrega el nombre de la perfumería al final.
@@ -16,6 +17,8 @@ export async function generateMetadata({ params }) {
     return {};
   }
   return {
+    // Dominio para las URLs relativas de las páginas de adentro: canonical y Open Graph del producto (D-033).
+    metadataBase: urlDelSitio(),
     title: {
       default: perfumeria.seoTitulo,
       template: `%s | ${perfumeria.nombre}`,

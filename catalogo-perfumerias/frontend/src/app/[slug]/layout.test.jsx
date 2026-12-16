@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import { listarCategorias } from "@/services/catalogoPublicoService";
@@ -33,16 +33,22 @@ describe("layout de la perfumería", () => {
     vi.mocked(notFound).mockClear();
     vi.mocked(listarCategorias).mockReset();
     vi.mocked(listarCategorias).mockResolvedValue([]);
+    vi.stubEnv("SITIO_URL", "https://catalogo.test");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe("generateMetadata", () => {
-    it("usa el título y la descripción SEO de la perfumería, con el nombre al final de las páginas internas", async () => {
+    it("usa el título y la descripción SEO de la perfumería, con el nombre al final de las páginas internas, y el dominio del sitio", async () => {
       vi.mocked(obtenerPerfumeriaPublica).mockResolvedValue(LUMIERE);
 
       const metadata = await generateMetadata({ params: paramsDe("lumiere") });
 
       expect(obtenerPerfumeriaPublica).toHaveBeenCalledWith("lumiere");
       expect(metadata).toEqual({
+        metadataBase: new URL("https://catalogo.test"),
         title: {
           default: "Perfumería Lumière | Perfumes importados",
           template: "%s | Perfumería Lumière",

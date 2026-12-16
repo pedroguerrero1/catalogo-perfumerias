@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { llamarApi } from "./api";
-import { listarProductos } from "./productoPublicoService";
+import { ErrorApi, llamarApi } from "./api";
+import { listarProductos, obtenerProductoPublico } from "./productoPublicoService";
 
-vi.mock("./api", () => ({ llamarApi: vi.fn() }));
+// Se reemplaza solo llamarApi: ErrorApi sigue siendo la clase real.
+vi.mock("./api", async (importOriginal) => ({
+  ...(await importOriginal()),
+  llamarApi: vi.fn(),
+}));
 
 describe("listarProductos", () => {
   beforeEach(() => {
@@ -29,5 +33,37 @@ describe("listarProductos", () => {
     expect(llamarApi).toHaveBeenCalledWith(
       "/api/publico/lumiere/productos?buscar=acqua+di+gi%C3%B2+%26+100%25",
     );
+  });
+});
+
+describe("obtenerProductoPublico", () => {
+  beforeEach(() => {
+    vi.mocked(llamarApi).mockReset();
+  });
+
+  it("pide el producto por slug dentro de la perfumería", async () => {
+    vi.mocked(llamarApi).mockResolvedValue({ id: 1, nombre: "Sauvage" });
+
+    const producto = await obtenerProductoPublico("lumiere", "dior-sauvage-edp-100ml");
+
+    expect(llamarApi).toHaveBeenCalledWith("/api/publico/lumiere/productos/dior-sauvage-edp-100ml");
+    expect(producto.nombre).toBe("Sauvage");
+  });
+
+  it("si la API responde 404 (no existe o está inactivo) devuelve null", async () => {
+    vi.mocked(llamarApi).mockRejectedValue(new ErrorApi({ status: 404, mensaje: "Producto no encontrado" }));
+
+    expect(await obtenerProductoPublico("lumiere", "dior-alien-edp-60ml")).toBeNull();
+  });
+
+  it("un error que no es 404 se propaga", async () => {
+    vi.mocked(llamarApi).mockRejectedValue(new ErrorApi({ status: 500, mensaje: "Error" }));
+
+    await expect(obtenerProductoPublico("lumiere", "dior-sauvage-edp-100ml")).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("un texto que no puede ser un slug devuelve null sin llamar a la API", async () => {
+    expect(await obtenerProductoPublico("lumiere", "Sauvage.jpg")).toBeNull();
+    expect(llamarApi).not.toHaveBeenCalled();
   });
 });

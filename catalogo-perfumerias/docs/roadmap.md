@@ -83,7 +83,7 @@ La búsqueda no distingue mayúsculas ni tildes ("DIOR" encuentra "Dior", "lanco
 Consulta con JPA Specifications (D-031). Fuera de esta etapa: botón de WhatsApp e imágenes reales (Etapa 11; sin imagen se muestra un placeholder), carrito (Etapa 12).
 - ✅ 9.1 Consulta del listado público con filtros (Specifications) y test contra MySQL (D-031)
 - ✅ 9.2 `ProductoPublicoService`: DTO público, orden público, detalle por slug, perfumería o producto inactivo → 404, y tests
-- ⬜ 9.3 Controller público de productos (listado con filtros y detalle) y tests
+- ✅ 9.3 Controller público de productos (listado con filtros y detalle) y tests
 - ⬜ 9.4 Categorías y marcas públicas (menú, opciones de filtro y categoría por slug) y tests
 - ⬜ 9.5 Frontend: service público, tarjeta de producto y grilla paginada en `/[slug]`
 - ⬜ 9.6 Frontend: búsqueda, filtros y orden en la URL (formulario GET), `noindex` con filtros

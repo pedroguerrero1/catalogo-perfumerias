@@ -132,8 +132,11 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
 
     private static void agregarErroresDeCampos(Map<String, String> errores, List<FieldError> erroresDeCampos) {
         for (FieldError error : erroresDeCampos) {
+            // Un valor que no se pudo convertir (?marca=abc, ?genero=OTRO) trae como mensaje el texto técnico
+            // de Spring, con nombres de clases: se reemplaza por uno para el usuario.
+            String mensaje = error.isBindingFailure() ? "Tiene un formato inválido" : error.getDefaultMessage();
             // Si un campo falla dos reglas (ej. vacío y largo), alcanza con el primer mensaje.
-            errores.putIfAbsent(error.getField(), error.getDefaultMessage());
+            errores.putIfAbsent(error.getField(), mensaje);
         }
     }
 

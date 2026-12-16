@@ -419,3 +419,20 @@ Formato:
   - Open Graph `website` con título, descripción, URL, `siteName` (la perfumería) y `es_AR`. Imagen: la del producto o, si no tiene, el logo de la perfumería. Next no combina `openGraph` entre segmentos: cada página pone el suyo completo.
   - Producto inexistente, de otra perfumería o inactivo: 404 (D-009). Sin stock: 200 con "Sin stock" a la vista.
 - **Por qué**: el dominio público es configuración del deploy, no algo que deba adivinarse de un header que controla el cliente. El título y la descripción repiten lo que la gente busca (marca, perfume, presentación, precio) sin depender de que la perfumería cargue textos SEO por producto.
+
+## D-034 — Sitemap, robots.txt y canonical de los listados
+- **Estado**: decidida (Etapa 9)
+- **Contexto**: Google tiene que encontrar las páginas indexables de todas las perfumerías (spec.md, SEO) y solo esas. El sitemap necesita los slugs de lo que está publicado, y Next por defecto genera `sitemap.xml` y `robots.txt` una sola vez, al hacer el build.
+- **Alternativas**:
+  1. Armar el sitemap con los endpoints que ya existen: un listado de perfumerías nuevo y, por cada una, sus categorías y todas las páginas de productos (de a 48). Muchas llamadas, que crecen con el catálogo.
+  2. Un endpoint `GET /api/publico/sitemap` con todo lo necesario en una respuesta: tres consultas en total, sin importar cuántas perfumerías haya.
+  3. Un sitemap por perfumería (`generateSitemaps`) con un índice. Necesario recién cerca del límite de 50.000 URLs por archivo.
+- **Decisión**: opción 2.
+  - El backend devuelve, por perfumería activa, su slug, las categorías con productos activos y los productos activos con la fecha de actualización (día, sin hora: el formato pide zona horaria si lleva hora). Las URLs las arma Next, que es el que conoce sus rutas.
+  - `app/sitemap.js` lista el inicio, las categorías y los productos con URLs absolutas (`SITIO_URL`, D-033). `lastModified` solo en los productos. No van la paginación ni las URLs con filtros.
+  - `app/robots.js`: todo se puede rastrear menos `/admin`, y apunta al sitemap. Las URLs con filtros no se bloquean: si Google no entra, no ve su `noindex` (D-032).
+  - Los dos son dinámicos (`dynamic = "force-dynamic"`): se arman en cada pedido con los datos del momento, y el build no depende de la API ni de `SITIO_URL`.
+  - El inicio y las categorías sin filtros llevan canonical a su URL sin parámetros ajenos (`?utm_source=...`), con `?pagina=` si no es la primera. Con filtros, solo `noindex`: Google desaconseja mezclarlo con un canonical a otra URL.
+  - La ruta fija `/api/publico/sitemap` le gana a `/api/publico/{slug}`: "sitemap" queda reservado como slug de perfumería, como "admin".
+  - Una categoría sin productos activos sigue respondiendo 200 (su URL puede estar compartida, tarea 9.4), pero no va al sitemap ni al menú.
+- **Por qué**: una sola llamada barata en vez de una por página del catálogo, y las URLs del sitemap son exactamente las del canonical. Con cientos de productos por perfumería el límite de 50.000 URLs queda lejos; si se acerca, se pasa a la opción 3 con el mismo endpoint.

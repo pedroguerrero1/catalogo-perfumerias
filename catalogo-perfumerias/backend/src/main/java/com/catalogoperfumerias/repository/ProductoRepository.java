@@ -7,7 +7,10 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 // Toda consulta filtra por perfumería (ver MarcaRepository).
@@ -31,6 +34,26 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     // Detalle público: /{perfumeria}/productos/{slug}. Un producto inactivo se trata como inexistente (D-009).
     @EntityGraph(attributePaths = {"marca", "categoria", "tipoProducto"})
     Optional<Producto> findByPerfumeriaIdAndSlugAndActivoTrue(Long perfumeriaId, String slug);
+
+    /**
+     * Sitemap (D-034): los productos activos de todas las perfumerías activas, en una sola consulta.
+     * Solo lo que va en el XML: perfumería, slug y fecha de actualización.
+     */
+    @Query("""
+            SELECT p.perfumeria.id AS perfumeriaId, p.slug AS slug, p.actualizadoEn AS actualizadoEn
+            FROM Producto p
+            WHERE p.activo = true AND p.perfumeria.activa = true
+            ORDER BY p.slug""")
+    List<ProductoParaSitemap> buscarParaSitemap();
+
+    /** Proyección: Spring Data completa los getters con los alias de la consulta. */
+    interface ProductoParaSitemap {
+        Long getPerfumeriaId();
+
+        String getSlug();
+
+        LocalDateTime getActualizadoEn();
+    }
 
     // Para que GeneradorSlug elija un slug libre en la perfumería (D-014).
     boolean existsByPerfumeriaIdAndSlug(Long perfumeriaId, String slug);

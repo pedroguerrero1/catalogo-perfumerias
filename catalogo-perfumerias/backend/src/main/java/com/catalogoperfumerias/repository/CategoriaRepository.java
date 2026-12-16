@@ -23,6 +23,24 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
             ORDER BY c.nombre""")
     List<Categoria> buscarConProductosActivos(Long perfumeriaId);
 
+    /**
+     * Sitemap (D-034): las categorías con productos activos de todas las perfumerías activas, en una sola
+     * consulta. Devuelve solo el id de la perfumería y el slug, no la entidad entera.
+     */
+    @Query("""
+            SELECT c.perfumeria.id AS perfumeriaId, c.slug AS slug FROM Categoria c
+            WHERE c.perfumeria.activa = true
+              AND EXISTS (SELECT 1 FROM Producto p WHERE p.categoria = c AND p.activo = true)
+            ORDER BY c.slug""")
+    List<CategoriaParaSitemap> buscarParaSitemap();
+
+    /** Proyección: Spring Data completa los getters con los alias de la consulta. */
+    interface CategoriaParaSitemap {
+        Long getPerfumeriaId();
+
+        String getSlug();
+    }
+
     Optional<Categoria> findByIdAndPerfumeriaId(Long id, Long perfumeriaId);
 
     // Página pública de categoría: el slug es único por perfumería, no global (D-014).

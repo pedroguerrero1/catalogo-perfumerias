@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import SeccionProductos from "@/components/catalogo/SeccionProductos";
 import { obtenerCategoriaPublica } from "@/services/catalogoPublicoService";
 import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
-import { leerFiltros, tieneFiltros } from "@/utils/filtrosCatalogo";
-import { cargarCatalogo } from "../../cargarCatalogo";
+import { leerFiltros } from "@/utils/filtrosCatalogo";
+import { cargarCatalogo, indexacionDelListado } from "../../cargarCatalogo";
 import estilos from "./page.module.css";
 
 // Página de categoría: /lumiere/categorias/decants (D-004, D-014). Es indexable con su propio título
 // y descripción: "Decants | Perfumería Lumière" (el template del layout agrega la perfumería).
-// Con búsqueda, filtros u otro orden pasa a noindex, igual que el inicio (D-032).
+// Con búsqueda, filtros u otro orden pasa a noindex, igual que el inicio (D-032); sin filtros, canonical (D-034).
 export async function generateMetadata({ params, searchParams }) {
   const { slug, categoria: slugCategoria } = await params;
   const [perfumeria, categoria] = await Promise.all([
@@ -20,16 +20,14 @@ export async function generateMetadata({ params, searchParams }) {
   if (!perfumeria || !categoria) {
     return {};
   }
-  const metadatos = {
+  const parametros = await searchParams;
+  const filtros = leerFiltros(parametros);
+  delete filtros.categoria; // la de la URL no cuenta: la categoría es la de la página
+  return {
     title: categoria.nombre,
     description: categoria.descripcion || `${categoria.nombre} en ${perfumeria.nombre}: precios y disponibilidad.`,
+    ...indexacionDelListado(`/${slug}/categorias/${categoria.slug}`, filtros, parametros.pagina),
   };
-  const filtros = leerFiltros(await searchParams);
-  delete filtros.categoria; // la de la URL no cuenta: la categoría es la de la página
-  if (tieneFiltros(filtros)) {
-    metadatos.robots = { index: false, follow: true };
-  }
-  return metadatos;
 }
 
 export default async function PaginaCategoria({ params, searchParams }) {

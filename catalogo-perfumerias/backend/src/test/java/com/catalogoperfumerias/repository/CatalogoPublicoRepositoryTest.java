@@ -7,7 +7,10 @@ import com.catalogoperfumerias.entity.Marca;
 import com.catalogoperfumerias.entity.Perfumeria;
 import com.catalogoperfumerias.entity.Producto;
 import com.catalogoperfumerias.entity.TipoProducto;
+import com.catalogoperfumerias.repository.CategoriaRepository.CategoriaParaSitemap;
+import com.catalogoperfumerias.repository.ProductoRepository.ProductoParaSitemap;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -22,6 +25,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Listado público con filtros (D-031) contra MySQL (catalogo_test). Tiene que ser contra MySQL y no una base
@@ -43,6 +47,9 @@ class CatalogoPublicoRepositoryTest {
 
     @Autowired
     private MarcaRepository marcaRepository;
+
+    @Autowired
+    private PerfumeriaRepository perfumeriaRepository;
 
     private Perfumeria perfumeria;
     private Perfumeria otra;
@@ -199,6 +206,68 @@ class CatalogoPublicoRepositoryTest {
     @Test
     void escaparLikeEscapaLosComodinesYElPropioEscape() {
         assertThat(ProductoSpecifications.escaparLike("50%_off!")).isEqualTo("50!%!_off!!");
+    }
+
+    @Nested
+    class Sitemap {
+
+        private Perfumeria inactiva;
+
+        // Una perfumería dada de baja con un producto activo: nada suyo va al sitemap.
+        @BeforeEach
+        void crearPerfumeriaInactiva() {
+            inactiva = crearPerfumeria("test-catalogo-inactiva");
+            inactiva.setActiva(false);
+            Categoria perfumesDeInactiva = crearCategoria(inactiva, "Perfumes", "perfumes");
+            crearProducto(inactiva, crearMarca(inactiva, "Dior"), perfumesDeInactiva, crearTipo(inactiva, "EDP"),
+                    "Hypnotic Poison", Genero.MUJER, "90000.00", true);
+            em.flush();
+            em.clear();
+        }
+
+        // La base de test puede tener perfumerías de otros tests: se mira solo las de este.
+        private boolean esDeEsteTest(Long perfumeriaId) {
+            return List.of(perfumeria.getId(), otra.getId(), inactiva.getId()).contains(perfumeriaId);
+        }
+
+        @Test
+        void soloLasPerfumeriasActivas() {
+            assertThat(perfumeriaRepository.findByActivaTrueOrderBySlugAsc())
+                    .extracting(Perfumeria::getSlug)
+                    .contains("test-catalogo-a", "test-catalogo-b")
+                    .doesNotContain("test-catalogo-inactiva");
+        }
+
+        @Test
+        void categoriasConProductosActivosDeCadaPerfumeria() {
+            // Sin "body-splash" (solo inactivos), "sin-productos" ni la de la perfumería inactiva.
+            assertThat(categoriaRepository.buscarParaSitemap())
+                    .filteredOn(categoria -> esDeEsteTest(categoria.getPerfumeriaId()))
+                    .extracting(CategoriaParaSitemap::getPerfumeriaId, CategoriaParaSitemap::getSlug)
+                    .containsExactlyInAnyOrder(
+                            tuple(perfumeria.getId(), "decants"),
+                            tuple(perfumeria.getId(), "perfumes"),
+                            tuple(otra.getId(), "perfumes"));
+        }
+
+        @Test
+        void productosActivosDeCadaPerfumeriaConSuFechaDeActualizacion() {
+            List<ProductoParaSitemap> productos = productoRepository.buscarParaSitemap().stream()
+                    .filter(producto -> esDeEsteTest(producto.getPerfumeriaId()))
+                    .toList();
+
+            // Sin J'adore ni Coco Splash (inactivos) ni Hypnotic Poison (perfumería inactiva).
+            assertThat(productos)
+                    .extracting(ProductoParaSitemap::getPerfumeriaId, ProductoParaSitemap::getSlug)
+                    .containsExactlyInAnyOrder(
+                            tuple(perfumeria.getId(), slugDe("Sauvage")),
+                            tuple(perfumeria.getId(), slugDe("La Vie Est Belle")),
+                            tuple(perfumeria.getId(), slugDe("Idôle")),
+                            tuple(perfumeria.getId(), slugDe("Vainilla 100%")),
+                            tuple(otra.getId(), slugDe("Sauvage")),
+                            tuple(otra.getId(), slugDe("Bleu")));
+            assertThat(productos).allSatisfy(producto -> assertThat(producto.getActualizadoEn()).isNotNull());
+        }
     }
 
     private List<String> nombres(FiltroCatalogoDTO filtro) {

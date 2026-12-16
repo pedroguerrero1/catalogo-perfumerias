@@ -100,11 +100,15 @@ describe("metadatos de la categoría", () => {
     vi.mocked(obtenerCategoriaPublica).mockResolvedValue(DECANTS);
   });
 
-  it("título y descripción propios, indexable", async () => {
-    expect(await generateMetadata(props())).toEqual({
+  it("título y descripción propios, indexable con canonical", async () => {
+    expect(await generateMetadata(props({ utm_source: "ig" }))).toEqual({
       title: "Decants",
       description: "Fracciones de 10 ml del frasco original.",
+      alternates: { canonical: "/lumiere/categorias/decants" },
     });
+    expect((await generateMetadata(props({ pagina: "3" }))).alternates.canonical).toBe(
+      "/lumiere/categorias/decants?pagina=3",
+    );
   });
 
   it("sin descripción cargada arma una con la perfumería", async () => {
@@ -115,8 +119,11 @@ describe("metadatos de la categoría", () => {
     );
   });
 
-  it("con filtros pide noindex", async () => {
-    expect((await generateMetadata(props({ genero: "MUJER" }))).robots).toEqual({ index: false, follow: true });
+  it("con filtros pide noindex, sin canonical", async () => {
+    const metadatos = await generateMetadata(props({ genero: "MUJER" }));
+
+    expect(metadatos.robots).toEqual({ index: false, follow: true });
+    expect(metadatos.alternates).toBeUndefined();
   });
 
   it("si la categoría no existe no agrega metadatos: quedan los de la 404", async () => {

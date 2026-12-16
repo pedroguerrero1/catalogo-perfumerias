@@ -144,18 +144,37 @@ describe("inicio de la perfumería", () => {
 });
 
 describe("metadatos del inicio", () => {
-  it("sin filtros no agrega nada: la página se indexa con el título del layout", async () => {
-    expect(await generateMetadata(props("lumiere", { pagina: "2" }))).toEqual({});
+  beforeEach(() => {
+    vi.mocked(obtenerPerfumeriaPublica).mockResolvedValue({ slug: "lumiere", nombre: "Perfumería Lumière" });
+  });
+
+  it("sin filtros pone el canonical sin parámetros ajenos, con la página si no es la primera", async () => {
+    expect(await generateMetadata(props("lumiere", { utm_source: "ig" }))).toEqual({
+      alternates: { canonical: "/lumiere" },
+    });
+    expect(await generateMetadata(props("lumiere", { pagina: "2", fbclid: "x" }))).toEqual({
+      alternates: { canonical: "/lumiere?pagina=2" },
+    });
+  });
+
+  it("con una página inválida no pone canonical: la página responde 404", async () => {
+    expect(await generateMetadata(props("lumiere", { pagina: "abc" }))).toEqual({});
+  });
+
+  it("si la perfumería no existe no agrega metadatos: quedan los de la 404", async () => {
+    vi.mocked(obtenerPerfumeriaPublica).mockResolvedValue(null);
+
+    expect(await generateMetadata(props("no-existe"))).toEqual({});
   });
 
   it("con búsqueda, filtros u otro orden pide noindex pero deja seguir los enlaces", async () => {
     const metadatos = await generateMetadata(props("lumiere", { buscar: "dior" }));
 
-    expect(metadatos.robots).toEqual({ index: false, follow: true });
+    expect(metadatos).toEqual({ robots: { index: false, follow: true } });
     expect((await generateMetadata(props("lumiere", { orden: "PRECIO_ASC" }))).robots.index).toBe(false);
   });
 
   it("parámetros vacíos o inválidos no cuentan como filtros", async () => {
-    expect(await generateMetadata(props("lumiere", { buscar: "", marca: "abc" }))).toEqual({});
+    expect((await generateMetadata(props("lumiere", { buscar: "", marca: "abc" }))).robots).toBeUndefined();
   });
 });

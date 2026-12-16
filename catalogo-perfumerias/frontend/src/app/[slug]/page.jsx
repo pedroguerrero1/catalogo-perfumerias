@@ -1,15 +1,20 @@
 import { notFound } from "next/navigation";
 import SeccionProductos from "@/components/catalogo/SeccionProductos";
 import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
-import { leerFiltros, tieneFiltros } from "@/utils/filtrosCatalogo";
-import { cargarCatalogo } from "./cargarCatalogo";
+import { leerFiltros } from "@/utils/filtrosCatalogo";
+import { cargarCatalogo, indexacionDelListado } from "./cargarCatalogo";
 import estilos from "./page.module.css";
 
-// Con búsqueda, filtros u otro orden: noindex, follow (D-032). La paginación sin filtros sí se indexa.
-// El título lo pone el layout.
-export async function generateMetadata({ searchParams }) {
-  const filtros = leerFiltros(await searchParams);
-  return tieneFiltros(filtros) ? { robots: { index: false, follow: true } } : {};
+// Con búsqueda, filtros u otro orden: noindex, follow (D-032). Sin filtros: canonical, también en la
+// paginación, que sí se indexa (D-034). El título lo pone el layout.
+export async function generateMetadata({ params, searchParams }) {
+  const { slug } = await params;
+  // Sin perfumería: {} y quedan los metadatos de la 404 (D-029), sin un canonical a una página que no existe.
+  if (!(await obtenerPerfumeriaPublica(slug))) {
+    return {};
+  }
+  const parametros = await searchParams;
+  return indexacionDelListado(`/${slug}`, leerFiltros(parametros), parametros.pagina);
 }
 
 // Inicio de la perfumería: portada y catálogo con búsqueda, filtros, orden y paginación, todo en la URL.

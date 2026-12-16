@@ -1,14 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { listarCategorias, listarMarcas } from "@/services/catalogoPublicoService";
 import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
 import { listarProductos } from "@/services/productoPublicoService";
-import InicioPerfumeria from "./page";
+import InicioPerfumeria, { generateMetadata } from "./page";
 
 vi.mock("@/services/perfumeriaPublicaService", () => ({ obtenerPerfumeriaPublica: vi.fn() }));
 vi.mock("@/services/productoPublicoService", () => ({ listarProductos: vi.fn() }));
+vi.mock("@/services/catalogoPublicoService", () => ({ listarCategorias: vi.fn(), listarMarcas: vi.fn() }));
+// notFound() y redirect() cortan el render lanzando una excepción; acá se imita con errores reconocibles.
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
+  }),
+  redirect: vi.fn((url) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
   }),
 }));
 
@@ -29,12 +35,20 @@ const props = (slug, parametros = {}) => ({
   searchParams: Promise.resolve(parametros),
 });
 
-const pagina = (contenido, totalPaginas = 1) => ({ contenido, totalPaginas, pagina: 0, tamanio: 24 });
+const pagina = (contenido, totalPaginas = 1) => ({
+  contenido,
+  totalPaginas,
+  totalElementos: contenido.length,
+  pagina: 0,
+  tamanio: 24,
+});
 
 describe("inicio de la perfumería", () => {
   beforeEach(() => {
     vi.mocked(obtenerPerfumeriaPublica).mockReset();
     vi.mocked(listarProductos).mockReset();
+    vi.mocked(listarMarcas).mockResolvedValue([{ id: 10, nombre: "Dior" }]);
+    vi.mocked(listarCategorias).mockResolvedValue([{ id: 30, nombre: "Perfumes", slug: "perfumes" }]);
     vi.mocked(obtenerPerfumeriaPublica).mockResolvedValue({
       nombre: "Perfumería Lumière",
       descripcion: "Perfumes importados y decants de diseñador.",
@@ -62,6 +76,39 @@ describe("inicio de la perfumería", () => {
     expect(screen.getByRole("link", { name: "Anterior" }).getAttribute("href")).toBe("/lumiere");
   });
 
+  it("pasa a la API solo los filtros válidos y muestra cuántos resultados hay", async () => {
+    vi.mocked(listarProductos).mockResolvedValue(pagina([SAUVAGE]));
+
+    render(await InicioPerfumeria(props("lumiere", { buscar: "sauv", marca: "10", orden: "PRECIO_ASC" })));
+
+    expect(listarProductos).toHaveBeenCalledWith("lumiere", {
+      buscar: "sauv",
+      marca: "10",
+      orden: "PRECIO_ASC",
+      pagina: 0,
+    });
+    expect(screen.getByText("1 resultado para “sauv”")).toBeTruthy();
+    // El formulario muestra lo que se está filtrando.
+    expect(screen.getByRole("searchbox").value).toBe("sauv");
+  });
+
+  it("con filtros y sin resultados lo dice", async () => {
+    vi.mocked(listarProductos).mockResolvedValue(pagina([], 0));
+
+    render(await InicioPerfumeria(props("lumiere", { genero: "UNISEX" })));
+
+    expect(screen.getByText("No encontramos productos con esa búsqueda o esos filtros.")).toBeTruthy();
+  });
+
+  it("redirige a la URL limpia si llegan campos vacíos o inválidos, sin pedir productos", async () => {
+    const parametros = { buscar: "dior", marca: "", genero: "OTRO", orden: "NOMBRE" };
+
+    await expect(InicioPerfumeria(props("lumiere", parametros))).rejects.toThrow(
+      "NEXT_REDIRECT /lumiere?buscar=dior",
+    );
+    expect(listarProductos).not.toHaveBeenCalled();
+  });
+
   it("sin productos muestra la portada y un mensaje", async () => {
     vi.mocked(listarProductos).mockResolvedValue(pagina([], 0));
 
@@ -87,5 +134,22 @@ describe("inicio de la perfumería", () => {
     vi.mocked(listarProductos).mockResolvedValue(pagina([], 2));
 
     await expect(InicioPerfumeria(props("lumiere", { pagina: "3" }))).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("metadatos del inicio", () => {
+  it("sin filtros no agrega nada: la página se indexa con el título del layout", async () => {
+    expect(await generateMetadata(props("lumiere", { pagina: "2" }))).toEqual({});
+  });
+
+  it("con búsqueda, filtros u otro orden pide noindex pero deja seguir los enlaces", async () => {
+    const metadatos = await generateMetadata(props("lumiere", { buscar: "dior" }));
+
+    expect(metadatos.robots).toEqual({ index: false, follow: true });
+    expect((await generateMetadata(props("lumiere", { orden: "PRECIO_ASC" }))).robots.index).toBe(false);
+  });
+
+  it("parámetros vacíos o inválidos no cuentan como filtros", async () => {
+    expect(await generateMetadata(props("lumiere", { buscar: "", marca: "abc" }))).toEqual({});
   });
 });

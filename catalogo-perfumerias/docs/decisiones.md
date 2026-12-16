@@ -389,3 +389,17 @@ Formato:
   - `findAll(Specification, Pageable)` se redeclara con `@EntityGraph` para traer marca, categoría y tipo en el mismo SELECT, como el listado del panel.
   - El DTO público no expone el stock exacto ni los datos internos (`imagenId`, `activo`): solo si está disponible.
 - **Por qué**: se lee como la lista de filtros que es, cada condición se prueba por separado y no suma dependencias. `LIKE %texto%` no usa índice, pero el catálogo de una perfumería son cientos de productos ya filtrados por `perfumeria_id`; un índice FULLTEXT no busca texto parcial ("sauv") y no vale la complejidad en el MVP.
+
+## D-032 — Búsqueda y filtros del catálogo en la URL
+- **Estado**: decidida (Etapa 9)
+- **Contexto**: el catálogo público tiene búsqueda, filtros y orden (D-031). Hay que decidir cómo se mandan, qué pasa con valores inválidos y cómo evitar que Google indexe miles de combinaciones del mismo catálogo (spec.md, SEO).
+- **Alternativas**:
+  1. Un componente cliente que arma la URL con `router.push` al cambiar cada filtro. Más interactivo, pero necesita JavaScript y suma estado en React.
+  2. Un `<form method="get">` común: el navegador arma la URL y el servidor renderiza la página. Sin JavaScript, la URL se puede compartir y el botón "atrás" funciona.
+- **Decisión**: opción 2.
+  - Los parámetros de la URL se llaman igual que los del endpoint (`buscar`, `marca`, `categoria`, `genero`, `precioMin`, `precioMax`, `orden`) y la página va desde 1 (`?pagina=2`; la API empieza en 0).
+  - `utils/filtrosCatalogo.js` se queda solo con los valores válidos. Un valor inválido (`?marca=abc`) se ignora en vez de llegar al backend, que respondería 400 y mostraría la página de error.
+  - El formulario manda también los campos vacíos (`?buscar=dior&marca=&genero=`). Si llegan parámetros de filtro vacíos o inválidos, la página redirige (307) a la URL limpia. Los parámetros que no son filtros (`utm_source`, `fbclid`) no provocan la redirección.
+  - Con búsqueda, filtros u otro orden: `noindex, follow`. Google no indexa las combinaciones, pero sigue los enlaces a los productos. La paginación sin filtros sí se indexa.
+  - La búsqueda queda siempre a la vista; los demás filtros van en un `<details>`, abierto si hay alguno aplicado.
+- **Por qué**: es el comportamiento estándar de la web, no depende de JavaScript para funcionar y deja una sola URL por combinación de filtros. Si más adelante se quiere aplicar el filtro al cambiar un select sin tocar "Aplicar", se suma un componente cliente chico encima del mismo formulario.

@@ -11,6 +11,16 @@
   color: var(--color-texto-suave);
 }
 
-.tituloSeccion {
+.encabezadoSeccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-2);
   margin-bottom: var(--espacio-4);
+}
+
+.cantidad {
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
 }

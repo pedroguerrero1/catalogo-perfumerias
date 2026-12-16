@@ -38,6 +38,12 @@ class CatalogoPublicoRepositoryTest {
     @Autowired
     private ProductoRepository productoRepository;
 
+    @Autowired
+    private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private MarcaRepository marcaRepository;
+
     private Perfumeria perfumeria;
     private Perfumeria otra;
     private Marca dior;
@@ -58,6 +64,12 @@ class CatalogoPublicoRepositoryTest {
         crearProducto(perfumeria, dior, decants, edp, "Vainilla 100%", Genero.UNISEX, "15000.00", true);
         // Inactivo: está en la base, pero el catálogo público no lo muestra (D-009).
         crearProducto(perfumeria, dior, perfumes, edp, "J'adore", Genero.MUJER, "140000.00", false);
+        // Una categoría y una marca que solo tienen un producto inactivo, y una categoría sin productos:
+        // no van en el menú ni en los filtros.
+        Categoria bodySplash = crearCategoria(perfumeria, "Body Splash", "body-splash");
+        crearCategoria(perfumeria, "Sin productos", "sin-productos");
+        crearProducto(perfumeria, crearMarca(perfumeria, "Chanel"), bodySplash, edp,
+                "Coco Splash", Genero.MUJER, "9000.00", false);
 
         // Otra perfumería con un producto igual: nunca tiene que aparecer en el catálogo de la primera.
         otra = crearPerfumeria("test-catalogo-b");
@@ -166,6 +178,22 @@ class CatalogoPublicoRepositoryTest {
         // Inactivo y de otra perfumería: no se encuentran.
         assertThat(productoRepository.findByPerfumeriaIdAndSlugAndActivoTrue(id, slugDe("J'adore"))).isEmpty();
         assertThat(productoRepository.findByPerfumeriaIdAndSlugAndActivoTrue(id, slugDe("Bleu"))).isEmpty();
+    }
+
+    @Test
+    void elMenuSoloTraeCategoriasConProductosActivosDeLaPerfumeria() {
+        // Sin "Body Splash" (solo inactivos) ni "Sin productos"; tampoco las de la otra perfumería.
+        assertThat(categoriaRepository.buscarConProductosActivos(perfumeria.getId()))
+                .extracting(Categoria::getNombre)
+                .containsExactly("Decants", "Perfumes");
+    }
+
+    @Test
+    void elFiltroDeMarcaSoloTraeMarcasConProductosActivosDeLaPerfumeria() {
+        // Chanel tiene un producto inactivo acá y uno activo en la otra perfumería: no aparece.
+        assertThat(marcaRepository.buscarConProductosActivos(perfumeria.getId()))
+                .extracting(Marca::getNombre)
+                .containsExactly("Dior", "Lancôme");
     }
 
     @Test

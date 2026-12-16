@@ -28,6 +28,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
 
     Optional<Producto> findByIdAndPerfumeriaId(Long id, Long perfumeriaId);
 
+    // Detalle público: /{perfumeria}/productos/{slug}. Un producto inactivo se trata como inexistente (D-009).
+    @EntityGraph(attributePaths = {"marca", "categoria", "tipoProducto"})
+    Optional<Producto> findByPerfumeriaIdAndSlugAndActivoTrue(Long perfumeriaId, String slug);
+
     // Para que GeneradorSlug elija un slug libre en la perfumería (D-014).
     boolean existsByPerfumeriaIdAndSlug(Long perfumeriaId, String slug);
 

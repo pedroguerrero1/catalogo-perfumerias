@@ -39,6 +39,7 @@ class CatalogoPublicoRepositoryTest {
     private ProductoRepository productoRepository;
 
     private Perfumeria perfumeria;
+    private Perfumeria otra;
     private Marca dior;
     private Categoria decants;
 
@@ -59,9 +60,13 @@ class CatalogoPublicoRepositoryTest {
         crearProducto(perfumeria, dior, perfumes, edp, "J'adore", Genero.MUJER, "140000.00", false);
 
         // Otra perfumería con un producto igual: nunca tiene que aparecer en el catálogo de la primera.
-        Perfumeria otra = crearPerfumeria("test-catalogo-b");
-        crearProducto(otra, crearMarca(otra, "Dior"), crearCategoria(otra, "Perfumes", "perfumes"),
-                crearTipo(otra, "EDP"), "Sauvage", Genero.HOMBRE, "150000.00", true);
+        otra = crearPerfumeria("test-catalogo-b");
+        TipoProducto edpDeOtra = crearTipo(otra, "EDP");
+        Categoria perfumesDeOtra = crearCategoria(otra, "Perfumes", "perfumes");
+        crearProducto(otra, crearMarca(otra, "Dior"), perfumesDeOtra, edpDeOtra,
+                "Sauvage", Genero.HOMBRE, "150000.00", true);
+        crearProducto(otra, crearMarca(otra, "Chanel"), perfumesDeOtra, edpDeOtra,
+                "Bleu", Genero.HOMBRE, "30000.00", true);
 
         em.flush();
         em.clear();
@@ -150,6 +155,20 @@ class CatalogoPublicoRepositoryTest {
     }
 
     @Test
+    void elDetalleBuscaElSlugEnLaPerfumeriaYSoloEntreLosActivos() {
+        Long id = perfumeria.getId();
+
+        assertThat(productoRepository.findByPerfumeriaIdAndSlugAndActivoTrue(id, slugDe("Sauvage")))
+                .map(Producto::getNombre).contains("Sauvage");
+        // Mismo slug en las dos perfumerías: cada una encuentra el suyo.
+        assertThat(productoRepository.findByPerfumeriaIdAndSlugAndActivoTrue(otra.getId(), slugDe("Sauvage")))
+                .map(producto -> producto.getPerfumeria().getId()).contains(otra.getId());
+        // Inactivo y de otra perfumería: no se encuentran.
+        assertThat(productoRepository.findByPerfumeriaIdAndSlugAndActivoTrue(id, slugDe("J'adore"))).isEmpty();
+        assertThat(productoRepository.findByPerfumeriaIdAndSlugAndActivoTrue(id, slugDe("Bleu"))).isEmpty();
+    }
+
+    @Test
     void escaparLikeEscapaLosComodinesYElPropioEscape() {
         assertThat(ProductoSpecifications.escaparLike("50%_off!")).isEqualTo("50!%!_off!!");
     }
@@ -160,6 +179,10 @@ class CatalogoPublicoRepositoryTest {
                         PageRequest.of(0, 20, Sort.by("nombre").and(Sort.by("id"))))
                 .map(Producto::getNombre)
                 .getContent();
+    }
+
+    private static String slugDe(String nombre) {
+        return "p-" + Math.abs(nombre.hashCode());
     }
 
     private static FiltroCatalogoDTO buscar(String texto) {
@@ -205,7 +228,7 @@ class CatalogoPublicoRepositoryTest {
         producto.setTipoProducto(tipo);
         producto.setNombre(nombre);
         // Slug simple y único dentro del test; el real lo arma GeneradorSlug (D-014).
-        producto.setSlug("p-" + Math.abs(nombre.hashCode()));
+        producto.setSlug(slugDe(nombre));
         producto.setGenero(genero);
         producto.setMililitros(100);
         producto.setPrecio(new BigDecimal(precio));

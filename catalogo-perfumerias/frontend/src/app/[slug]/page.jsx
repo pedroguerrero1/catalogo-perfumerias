@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
+import estilos from "./page.module.css";
 
 // Inicio de la perfumería. El listado de productos llega en la Etapa 9.
 export default async function InicioPerfumeria({ params }) {
@@ -12,9 +13,9 @@ export default async function InicioPerfumeria({ params }) {
   }
 
   return (
-    <main>
+    <main className={`contenedor ${estilos.portada}`}>
       <h1>{perfumeria.nombre}</h1>
-      {perfumeria.descripcion && <p>{perfumeria.descripcion}</p>}
+      {perfumeria.descripcion && <p className={estilos.descripcion}>{perfumeria.descripcion}</p>}
     </main>
   );
 }

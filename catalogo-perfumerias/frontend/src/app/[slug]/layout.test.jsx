@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({
 const LUMIERE = {
   slug: "lumiere",
   nombre: "Perfumería Lumière",
+  colorPrincipal: "#7A3E9D",
   seoTitulo: "Perfumería Lumière | Perfumes importados",
   seoDescripcion: "Perfumes importados y decants de diseñador.",
 };
@@ -62,6 +63,16 @@ describe("layout de la perfumería", () => {
 
       expect(screen.getByRole("link", { name: "Perfumería Lumière" }).getAttribute("href")).toBe("/lumiere");
       expect(screen.getByText("Contenido")).toBeTruthy();
+    });
+
+    it("aplica el color de la perfumería y el color de texto que contrasta", async () => {
+      vi.mocked(obtenerPerfumeriaPublica).mockResolvedValue(LUMIERE);
+
+      const { container } = render(await PerfumeriaLayout({ params: paramsDe("lumiere"), children: <p>Contenido</p> }));
+
+      const contenedor = container.firstElementChild;
+      expect(contenedor.style.getPropertyValue("--color-principal")).toBe("#7A3E9D");
+      expect(contenedor.style.getPropertyValue("--color-principal-texto")).toBe("#ffffff");
     });
 
     it("si la perfumería no existe responde 404 sin renderizar nada", async () => {

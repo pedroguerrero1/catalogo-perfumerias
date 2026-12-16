@@ -1,0 +1,168 @@
+/* Estilos globales (D-028): variables de diseño y estilos base de los elementos HTML.
+   Lo propio de cada componente va en su CSS Module. Mobile-first: la base es para celulares
+   y las media queries agregan para pantallas más anchas. */
+
+:root {
+  /* Colores neutros, cálidos y sobrios: el protagonismo es de los productos. */
+  --color-fondo: #faf8f5;
+  --color-superficie: #ffffff;
+  --color-texto: #1c1a17;
+  --color-texto-suave: #6b645b;
+  --color-borde: #e5dfd6;
+  --color-error: #b42318;
+  --color-error-fondo: #fef3f2;
+
+  /* Color de la perfumería. El layout del catálogo los pisa con los de cada una (utils/colores.js). */
+  --color-principal: #2b2622;
+  --color-principal-texto: #ffffff;
+
+  /* Tipografía: serif para títulos (perfumería, elegancia) y sans para leer. Las cargan next/font en app/layout.jsx. */
+  --fuente-titulos: var(--fuente-cormorant), Georgia, "Times New Roman", serif;
+  --fuente-texto: var(--fuente-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Escala de espacios: siempre estos valores, para que todo quede alineado. */
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2rem;
+  --espacio-7: 3rem;
+
+  --radio: 6px;
+  --ancho-maximo: 72rem;
+  --transicion: 150ms ease;
+}
+
+/* Reset mínimo: tamaños predecibles y sin márgenes que cada navegador pone distinto. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--fuente-texto);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--fuente-titulos);
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 2.25rem;
+}
+
+h2 {
+  font-size: 1.75rem;
+}
+
+@media (min-width: 48rem) {
+  h1 {
+    font-size: 3rem;
+  }
+}
+
+a {
+  color: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Los controles de formulario no heredan la fuente por defecto. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Foco visible solo al navegar con teclado: accesibilidad sin anillos al hacer clic. */
+:focus-visible {
+  outline: 2px solid var(--color-principal);
+  outline-offset: 2px;
+}
+
+/* Quien pide menos movimiento en su sistema no ve transiciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Utilidades compartidas: ancho de lectura centrado y botones. Son pocas a propósito. */
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-maximo);
+  margin-inline: auto;
+  padding-inline: var(--espacio-4);
+}
+
+@media (min-width: 48rem) {
+  .contenedor {
+    padding-inline: var(--espacio-6);
+  }
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: 2.75rem; /* área táctil cómoda en celulares */
+  padding: var(--espacio-2) var(--espacio-5);
+  border: 1px solid var(--color-principal);
+  border-radius: var(--radio);
+  background: var(--color-principal);
+  color: var(--color-principal-texto);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity var(--transicion);
+}
+
+.boton:hover {
+  opacity: 0.88;
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.boton-secundario {
+  background: transparent;
+  color: var(--color-texto);
+  border-color: var(--color-borde);
+}

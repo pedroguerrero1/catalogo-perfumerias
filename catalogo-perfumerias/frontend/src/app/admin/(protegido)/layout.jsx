@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSesion } from "@/context/SesionContext";
+import estilos from "./layout.module.css";
 
 // Páginas del panel que necesitan sesión. El grupo (protegido) no aparece en la URL:
 // /admin usa este layout y /admin/login no.
@@ -24,10 +25,13 @@ export default function PanelProtegidoLayout({ children }) {
 
   return (
     <>
-      <header>
-        <button type="button" onClick={cerrarSesion}>
-          Cerrar sesión
-        </button>
+      <header className={estilos.encabezado}>
+        <div className={`contenedor ${estilos.barra}`}>
+          <span className={estilos.marca}>Panel</span>
+          <button type="button" onClick={cerrarSesion} className="boton boton-secundario">
+            Cerrar sesión
+          </button>
+        </div>
       </header>
       {children}
     </>

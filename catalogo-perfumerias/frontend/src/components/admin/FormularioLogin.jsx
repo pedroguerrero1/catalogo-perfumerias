@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSesion } from "@/context/SesionContext";
+import estilos from "./FormularioLogin.module.css";
 
 // Formulario de login del panel. Las validaciones de verdad las hace el backend (D-023):
 // acá solo se muestran sus mensajes.
@@ -35,28 +36,38 @@ export default function FormularioLogin() {
   }
 
   return (
-    <form onSubmit={enviar} noValidate>
-      <label htmlFor="email">Email</label>
-      <input
-        id="email"
-        type="email"
-        autoComplete="username"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
+    <form onSubmit={enviar} noValidate className={estilos.formulario}>
+      <div className={estilos.campo}>
+        <label htmlFor="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className={estilos.entrada}
+        />
+      </div>
 
-      <label htmlFor="contrasena">Contraseña</label>
-      <input
-        id="contrasena"
-        type="password"
-        autoComplete="current-password"
-        value={contrasena}
-        onChange={(e) => setContrasena(e.target.value)}
-      />
+      <div className={estilos.campo}>
+        <label htmlFor="contrasena">Contraseña</label>
+        <input
+          id="contrasena"
+          type="password"
+          autoComplete="current-password"
+          value={contrasena}
+          onChange={(e) => setContrasena(e.target.value)}
+          className={estilos.entrada}
+        />
+      </div>
 
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className={estilos.error}>
+          {error}
+        </p>
+      )}
 
-      <button type="submit" disabled={enviando}>
+      <button type="submit" disabled={enviando} className="boton">
         {enviando ? "Ingresando…" : "Ingresar"}
       </button>
     </form>

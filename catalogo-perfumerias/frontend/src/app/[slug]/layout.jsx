@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import EncabezadoPerfumeria from "@/components/catalogo/EncabezadoPerfumeria";
 import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
+import { variablesDeColor } from "@/utils/colores";
 
 // Título y descripción de la perfumería (D-001). Las páginas internas (producto, categoría)
 // van a poner su propio título, y el template le agrega el nombre de la perfumería al final.
@@ -31,12 +32,11 @@ export default async function PerfumeriaLayout({ children, params }) {
     notFound();
   }
 
+  // Las variables de color de la perfumería valen para todo lo que está adentro: botones, foco, bordes.
   return (
-    <>
-      <header>
-        <Link href={`/${perfumeria.slug}`}>{perfumeria.nombre}</Link>
-      </header>
+    <div style={variablesDeColor(perfumeria.colorPrincipal)}>
+      <EncabezadoPerfumeria perfumeria={perfumeria} />
       {children}
-    </>
+    </div>
   );
 }

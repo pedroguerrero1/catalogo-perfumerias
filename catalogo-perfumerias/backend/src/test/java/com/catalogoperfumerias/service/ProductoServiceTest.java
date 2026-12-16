@@ -214,7 +214,7 @@ class ProductoServiceTest {
             ProductoResponseDTO respuesta = productoService.cambiarActivo(50L, new ActivoRequestDTO(false), PERFUMERIA_A);
 
             assertThat(respuesta.activo()).isFalse();
-            verify(productoRepository, never()).delete(any());
+            verify(productoRepository, never()).delete(any(Producto.class));
         }
     }
 
@@ -312,7 +312,7 @@ class ProductoServiceTest {
             void eliminarLanzaNoEncontradoYNoBorraNada() {
                 assertThatThrownBy(() -> productoService.eliminar(50L, PERFUMERIA_B))
                         .isInstanceOf(RecursoNoEncontradoException.class);
-                verify(productoRepository, never()).delete(any());
+                verify(productoRepository, never()).delete(any(Producto.class));
             }
 
             @Test

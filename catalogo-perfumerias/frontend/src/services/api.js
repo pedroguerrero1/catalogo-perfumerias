@@ -83,3 +83,17 @@ export async function llamarApi(ruta, { metodo = "GET", cuerpo, token } = {}) {
   }
   return respuesta.json();
 }
+
+// Para pedir un recurso que puede no existir (perfumería, categoría o producto por slug):
+// devuelve null si la API responde 404, que el catálogo convierte en notFound().
+// Cualquier otro error (sin conexión, 500) se propaga: no es "no existe" y lo muestra app/error.jsx (D-029).
+export async function llamarApiSiExiste(ruta) {
+  try {
+    return await llamarApi(ruta);
+  } catch (error) {
+    if (error instanceof ErrorApi && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}

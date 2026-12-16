@@ -1,5 +1,6 @@
 package com.catalogoperfumerias.mapper;
 
+import com.catalogoperfumerias.dto.ProductoPublicoResponseDTO;
 import com.catalogoperfumerias.dto.ProductoRequestDTO;
 import com.catalogoperfumerias.dto.ProductoResponseDTO;
 import com.catalogoperfumerias.entity.Producto;
@@ -32,6 +33,26 @@ public class ProductoMapper {
                 producto.getPrecio(),
                 producto.getStock(),
                 producto.isActivo(),
+                producto.getDescripcion(),
+                producto.getNotasSalida(),
+                producto.getNotasCorazon(),
+                producto.getNotasFondo(),
+                producto.getImagenUrl());
+    }
+
+    /** Para el catálogo público: el stock se reduce a disponible o no (D-031). */
+    public ProductoPublicoResponseDTO aPublico(Producto producto) {
+        return new ProductoPublicoResponseDTO(
+                producto.getId(),
+                producto.getNombre(),
+                producto.getSlug(),
+                marcaMapper.aResponse(producto.getMarca()),
+                categoriaMapper.aResponse(producto.getCategoria()),
+                tipoProductoMapper.aResponse(producto.getTipoProducto()),
+                producto.getGenero(),
+                producto.getMililitros(),
+                producto.getPrecio(),
+                producto.getStock() > 0,
                 producto.getDescripcion(),
                 producto.getNotasSalida(),
                 producto.getNotasCorazon(),

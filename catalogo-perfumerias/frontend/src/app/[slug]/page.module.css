@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-3);
-  padding-block: var(--espacio-7);
+  padding-block: var(--espacio-7) var(--espacio-6);
 }
 
 .descripcion {

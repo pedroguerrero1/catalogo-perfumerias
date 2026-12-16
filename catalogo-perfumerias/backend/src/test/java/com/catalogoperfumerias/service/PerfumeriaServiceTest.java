@@ -133,7 +133,19 @@ class PerfumeriaServiceTest {
 
             assertThatThrownBy(() -> perfumeriaService.obtenerPublica("cerrada"))
                     .isInstanceOf(RecursoNoEncontradoException.class);
+            // obtenerIdPublico (lo usan productos, categorías y marcas públicas) aplica la misma regla.
+            assertThatThrownBy(() -> perfumeriaService.obtenerIdPublico("cerrada"))
+                    .isInstanceOf(RecursoNoEncontradoException.class)
+                    .hasMessage("Perfumería no encontrada: cerrada");
             verify(perfumeriaRepository, never()).findById(anyLong());
+        }
+
+        @Test
+        void obtenerIdPublicoDevuelveElIdDeLaPerfumeriaDelSlug() {
+            when(perfumeriaRepository.findBySlugAndActivaTrue("lumiere"))
+                    .thenReturn(Optional.of(perfumeria(PERFUMERIA_A, "lumiere", "Lumière")));
+
+            assertThat(perfumeriaService.obtenerIdPublico("lumiere")).isEqualTo(PERFUMERIA_A);
         }
     }
 

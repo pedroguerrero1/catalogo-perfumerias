@@ -373,3 +373,66 @@ Formato:
   - El formulario de login no valida por su cuenta: muestra el mensaje del backend (el 401 genérico de D-027 o el primer error de campo de D-023).
 - **Por qué**: `useSyncExternalStore` es la forma que React ofrece para leer algo que vive fuera de React, y evita el doble render. La redirección es comodidad para el usuario: la seguridad la pone el backend, que valida el token en cada request (CLAUDE.md, multi-tenant). Cerrar la sesión ante cualquier 401 lleva al login en vez de dejar un panel que no puede cargar nada.
 
+
+## D-031 — Consulta del listado público con filtros
+- **Estado**: decidida (Etapa 9)
+- **Contexto**: el catálogo público lista productos con filtros opcionales (búsqueda, marca, categoría, género, rango de precio) que pueden llegar en cualquier combinación. Siempre se filtra por perfumería y solo se muestran los activos (D-009).
+- **Alternativas**:
+  1. `@Query` con `(:marca IS NULL OR p.marca.id = :marca)` por cada filtro. Una sola consulta, pero larga y difícil de leer, y MySQL aprovecha peor los índices con esas condiciones.
+  2. JPA Specifications (`JpaSpecificationExecutor`, viene con Spring Data JPA): cada filtro es una condición chica y solo se agrega al WHERE si llegó.
+  3. Querydsl: consultas tipadas, pero suma una dependencia y generación de código.
+- **Decisión**: opción 2.
+  - `ProductoSpecifications.catalogoPublico(perfumeriaId, filtro)` arma la consulta. La perfumería y `activo = true` van siempre; el resto según `FiltroCatalogoDTO`.
+  - La búsqueda es `LIKE %texto%` sobre el nombre del producto **y** el de la marca: "DIOR" encuentra los productos de Dior aunque la palabra no esté en el nombre.
+  - No se pasa a minúsculas ni se sacan tildes en Java: lo resuelve la collation `utf8mb4_0900_ai_ci` (D-015). Un test contra MySQL lo comprueba.
+  - `%` y `_` que escribe el usuario se escapan, con `!` como carácter de escape (la barra invertida también escapa dentro de los textos de MySQL y rompe el `ESCAPE '\'`).
+  - `findAll(Specification, Pageable)` se redeclara con `@EntityGraph` para traer marca, categoría y tipo en el mismo SELECT, como el listado del panel.
+  - El DTO público no expone el stock exacto ni los datos internos (`imagenId`, `activo`): solo si está disponible.
+- **Por qué**: se lee como la lista de filtros que es, cada condición se prueba por separado y no suma dependencias. `LIKE %texto%` no usa índice, pero el catálogo de una perfumería son cientos de productos ya filtrados por `perfumeria_id`; un índice FULLTEXT no busca texto parcial ("sauv") y no vale la complejidad en el MVP.
+
+## D-032 — Búsqueda y filtros del catálogo en la URL
+- **Estado**: decidida (Etapa 9)
+- **Contexto**: el catálogo público tiene búsqueda, filtros y orden (D-031). Hay que decidir cómo se mandan, qué pasa con valores inválidos y cómo evitar que Google indexe miles de combinaciones del mismo catálogo (spec.md, SEO).
+- **Alternativas**:
+  1. Un componente cliente que arma la URL con `router.push` al cambiar cada filtro. Más interactivo, pero necesita JavaScript y suma estado en React.
+  2. Un `<form method="get">` común: el navegador arma la URL y el servidor renderiza la página. Sin JavaScript, la URL se puede compartir y el botón "atrás" funciona.
+- **Decisión**: opción 2.
+  - Los parámetros de la URL se llaman igual que los del endpoint (`buscar`, `marca`, `categoria`, `genero`, `precioMin`, `precioMax`, `orden`) y la página va desde 1 (`?pagina=2`; la API empieza en 0).
+  - `utils/filtrosCatalogo.js` se queda solo con los valores válidos. Un valor inválido (`?marca=abc`) se ignora en vez de llegar al backend, que respondería 400 y mostraría la página de error.
+  - El formulario manda también los campos vacíos (`?buscar=dior&marca=&genero=`). Si llegan parámetros de filtro vacíos o inválidos, la página redirige (307) a la URL limpia. Los parámetros que no son filtros (`utm_source`, `fbclid`) no provocan la redirección. `?pagina=1` también redirige a la URL sin página.
+  - Con búsqueda, filtros u otro orden: `noindex, follow`. Google no indexa las combinaciones, pero sigue los enlaces a los productos. La paginación sin filtros sí se indexa.
+  - La búsqueda queda siempre a la vista; los demás filtros van en un `<details>`, abierto si hay alguno aplicado.
+- **Por qué**: es el comportamiento estándar de la web, no depende de JavaScript para funcionar y deja una sola URL por combinación de filtros. Si más adelante se quiere aplicar el filtro al cambiar un select sin tocar "Aplicar", se suma un componente cliente chico encima del mismo formulario.
+
+## D-033 — Metadatos del detalle de producto y URL pública del sitio
+- **Estado**: decidida (Etapa 9)
+- **Contexto**: el detalle de producto es la página que más se comparte (WhatsApp, redes) y la que Google indexa por cada perfume. El canonical y Open Graph necesitan URLs absolutas, y Next no sabe en qué dominio está publicado el sitio.
+- **Alternativas**:
+  1. *URL del sitio*: tomarla de los headers del request (`Host`). No necesita configuración, pero el header lo manda el cliente y detrás de un proxy puede no ser el dominio público.
+  2. Variable de entorno `SITIO_URL` como `metadataBase`. Una línea más de configuración; el dominio es siempre el que se eligió.
+- **Decisión**: opción 2.
+  - `utils/sitio.js` lee `SITIO_URL` y falla con un mensaje claro si falta, como `API_URL`. Solo la usa el servidor (sin `NEXT_PUBLIC_`).
+  - `metadataBase` va en el layout de `[slug]` y no en el raíz: solo el catálogo público la necesita, y el panel no depende de ella. Las páginas de adentro usan URLs relativas.
+  - Título: marca, nombre, tipo y mililitros ("Dior Sauvage EDP 100 ml"), que distingue el frasco del decant del mismo perfume. El template del layout agrega la perfumería.
+  - Descripción: siempre empieza con el producto, la perfumería y el precio, y sigue con la descripción cargada, recortada a 160 caracteres en un espacio. Así es única aunque la descripción falte o sea corta.
+  - Canonical a `/{slug}/productos/{producto}` sin parámetros: un enlace con `?utm_source=...` cuenta como la misma página.
+  - Open Graph `website` con título, descripción, URL, `siteName` (la perfumería) y `es_AR`. Imagen: la del producto o, si no tiene, el logo de la perfumería. Next no combina `openGraph` entre segmentos: cada página pone el suyo completo.
+  - Producto inexistente, de otra perfumería o inactivo: 404 (D-009). Sin stock: 200 con "Sin stock" a la vista.
+- **Por qué**: el dominio público es configuración del deploy, no algo que deba adivinarse de un header que controla el cliente. El título y la descripción repiten lo que la gente busca (marca, perfume, presentación, precio) sin depender de que la perfumería cargue textos SEO por producto.
+
+## D-034 — Sitemap, robots.txt y canonical de los listados
+- **Estado**: decidida (Etapa 9)
+- **Contexto**: Google tiene que encontrar las páginas indexables de todas las perfumerías (spec.md, SEO) y solo esas. El sitemap necesita los slugs de lo que está publicado, y Next por defecto genera `sitemap.xml` y `robots.txt` una sola vez, al hacer el build.
+- **Alternativas**:
+  1. Armar el sitemap con los endpoints que ya existen: un listado de perfumerías nuevo y, por cada una, sus categorías y todas las páginas de productos (de a 48). Muchas llamadas, que crecen con el catálogo.
+  2. Un endpoint `GET /api/publico/sitemap` con todo lo necesario en una respuesta: tres consultas en total, sin importar cuántas perfumerías haya.
+  3. Un sitemap por perfumería (`generateSitemaps`) con un índice. Necesario recién cerca del límite de 50.000 URLs por archivo.
+- **Decisión**: opción 2.
+  - El backend devuelve, por perfumería activa, su slug, las categorías con productos activos y los productos activos con la fecha de actualización (día, sin hora: el formato pide zona horaria si lleva hora). Las URLs las arma Next, que es el que conoce sus rutas.
+  - `app/sitemap.js` lista el inicio, las categorías y los productos con URLs absolutas (`SITIO_URL`, D-033). `lastModified` solo en los productos. No van la paginación ni las URLs con filtros.
+  - `app/robots.js`: todo se puede rastrear menos `/admin`, y apunta al sitemap. Las URLs con filtros no se bloquean: si Google no entra, no ve su `noindex` (D-032).
+  - Los dos son dinámicos (`dynamic = "force-dynamic"`): se arman en cada pedido con los datos del momento, y el build no depende de la API ni de `SITIO_URL`.
+  - El inicio y las categorías sin filtros llevan canonical a su URL sin parámetros ajenos (`?utm_source=...`), con `?pagina=` si no es la primera. Con filtros, solo `noindex`: Google desaconseja mezclarlo con un canonical a otra URL.
+  - La ruta fija `/api/publico/sitemap` le gana a `/api/publico/{slug}`: "sitemap" queda reservado como slug de perfumería, como "admin".
+  - Una categoría sin productos activos sigue respondiendo 200 (su URL puede estar compartida, tarea 9.4), pero no va al sitemap ni al menú.
+- **Por qué**: una sola llamada barata en vez de una por página del catálogo, y las URLs del sitemap son exactamente las del canonical. Con cientos de productos por perfumería el límite de 50.000 URLs queda lejos; si se acerca, se pasa a la opción 3 con el mismo endpoint.

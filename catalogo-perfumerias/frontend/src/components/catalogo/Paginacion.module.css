@@ -1,0 +1,17 @@
+/* Tres columnas fijas: los botones no se mueven aunque falte uno (primera o última página). */
+.paginacion {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding-block: var(--espacio-6);
+}
+
+.paginacion > :last-child {
+  justify-self: end;
+}
+
+.estado {
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+}

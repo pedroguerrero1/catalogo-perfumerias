@@ -5,10 +5,12 @@
   background: var(--color-superficie);
 }
 
+/* En celulares: nombre arriba y categorías abajo, en una fila que se desliza si no entra. */
 .barra {
   display: flex;
-  align-items: center;
-  min-height: 3.5rem;
+  flex-direction: column;
+  gap: var(--espacio-1);
+  padding-block: var(--espacio-2);
 }
 
 .nombre {
@@ -16,4 +18,39 @@
   font-size: 1.5rem;
   font-weight: 600;
   text-decoration: none;
+}
+
+.categorias {
+  display: flex;
+  gap: var(--espacio-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.categoria {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem; /* área táctil */
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--color-texto-suave);
+  transition: color var(--transicion);
+}
+
+.categoria:hover {
+  color: var(--color-texto);
+}
+
+@media (min-width: 48rem) {
+  .barra {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4rem;
+    padding-block: 0;
+  }
 }

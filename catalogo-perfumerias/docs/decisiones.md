@@ -399,7 +399,7 @@ Formato:
 - **Decisión**: opción 2.
   - Los parámetros de la URL se llaman igual que los del endpoint (`buscar`, `marca`, `categoria`, `genero`, `precioMin`, `precioMax`, `orden`) y la página va desde 1 (`?pagina=2`; la API empieza en 0).
   - `utils/filtrosCatalogo.js` se queda solo con los valores válidos. Un valor inválido (`?marca=abc`) se ignora en vez de llegar al backend, que respondería 400 y mostraría la página de error.
-  - El formulario manda también los campos vacíos (`?buscar=dior&marca=&genero=`). Si llegan parámetros de filtro vacíos o inválidos, la página redirige (307) a la URL limpia. Los parámetros que no son filtros (`utm_source`, `fbclid`) no provocan la redirección.
+  - El formulario manda también los campos vacíos (`?buscar=dior&marca=&genero=`). Si llegan parámetros de filtro vacíos o inválidos, la página redirige (307) a la URL limpia. Los parámetros que no son filtros (`utm_source`, `fbclid`) no provocan la redirección. `?pagina=1` también redirige a la URL sin página.
   - Con búsqueda, filtros u otro orden: `noindex, follow`. Google no indexa las combinaciones, pero sigue los enlaces a los productos. La paginación sin filtros sí se indexa.
   - La búsqueda queda siempre a la vista; los demás filtros van en un `<details>`, abierto si hay alguno aplicado.
 - **Por qué**: es el comportamiento estándar de la web, no depende de JavaScript para funcionar y deja una sola URL por combinación de filtros. Si más adelante se quiere aplicar el filtro al cambiar un select sin tocar "Aplicar", se suma un componente cliente chico encima del mismo formulario.

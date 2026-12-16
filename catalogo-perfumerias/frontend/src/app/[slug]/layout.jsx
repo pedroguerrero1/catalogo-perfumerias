@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import EncabezadoPerfumeria from "@/components/catalogo/EncabezadoPerfumeria";
+import { listarCategorias } from "@/services/catalogoPublicoService";
 import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
 import { variablesDeColor } from "@/utils/colores";
 
@@ -31,11 +32,14 @@ export default async function PerfumeriaLayout({ children, params }) {
   if (!perfumeria) {
     notFound();
   }
+  // Menú de categorías: los enlaces a /{slug}/categorias/... que siguen la persona y Google.
+  // Después de verificar la perfumería; cache() hace que la página no la vuelva a pedir.
+  const categorias = await listarCategorias(slug);
 
   // Las variables de color de la perfumería valen para todo lo que está adentro: botones, foco, bordes.
   return (
     <div style={variablesDeColor(perfumeria.colorPrincipal)}>
-      <EncabezadoPerfumeria perfumeria={perfumeria} />
+      <EncabezadoPerfumeria perfumeria={perfumeria} categorias={categorias} />
       {children}
     </div>
   );

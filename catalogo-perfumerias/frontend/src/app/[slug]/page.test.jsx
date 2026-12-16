@@ -109,6 +109,12 @@ describe("inicio de la perfumería", () => {
     expect(listarProductos).not.toHaveBeenCalled();
   });
 
+  it("?pagina=1 redirige a la URL sin página: es la misma", async () => {
+    await expect(InicioPerfumeria(props("lumiere", { buscar: "dior", pagina: "1" }))).rejects.toThrow(
+      "NEXT_REDIRECT /lumiere?buscar=dior",
+    );
+  });
+
   it("sin productos muestra la portada y un mensaje", async () => {
     vi.mocked(listarProductos).mockResolvedValue(pagina([], 0));
 

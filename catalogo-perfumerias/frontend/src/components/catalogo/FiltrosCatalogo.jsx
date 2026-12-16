@@ -2,19 +2,20 @@ import Link from "next/link";
 import { GENEROS, ORDENES } from "@/utils/filtrosCatalogo";
 import estilos from "./FiltrosCatalogo.module.css";
 
-// Búsqueda, filtros y orden del catálogo. Es un <form method="get"> común: al enviarlo, el navegador
-// navega a /{slug}?buscar=...&marca=... y el servidor arma la página. Funciona sin JavaScript,
+// Búsqueda, filtros y orden del catálogo (D-032). Es un <form method="get"> común: al enviarlo, el navegador
+// navega a {ruta}?buscar=...&marca=... y el servidor arma la página. Funciona sin JavaScript,
 // la URL se puede compartir y el botón "atrás" vuelve al filtro anterior.
 // No lleva "pagina": cambiar un filtro vuelve a la primera página.
 // La búsqueda queda siempre a la vista; el resto va en un <details> (desplegable nativo, sin JavaScript),
 // abierto si hay algún filtro aplicado para que se vea qué está filtrando.
-export default function FiltrosCatalogo({ slug, filtros, marcas, categorias }) {
+// ruta: la página que se filtra (inicio o categoría). En la página de categoría no se muestra su select.
+export default function FiltrosCatalogo({ ruta, filtros, marcas, categorias, mostrarCategoria = true }) {
   const hayFiltrosAplicados = ["categoria", "marca", "genero", "precioMin", "precioMax", "orden"].some(
     (nombre) => filtros[nombre],
   );
 
   return (
-    <form method="get" action={`/${slug}`} role="search" className={estilos.formulario}>
+    <form method="get" action={ruta} role="search" className={estilos.formulario}>
       <div className={estilos.busqueda}>
         <input
           type="search"
@@ -33,17 +34,19 @@ export default function FiltrosCatalogo({ slug, filtros, marcas, categorias }) {
       <details open={hayFiltrosAplicados} className={estilos.desplegable}>
         <summary className={estilos.titulo}>Filtros y orden</summary>
         <div className={estilos.grilla}>
-          <label className={estilos.etiqueta}>
-            Categoría
-            <select name="categoria" defaultValue={filtros.categoria ?? ""} className={estilos.campo}>
-              <option value="">Todas</option>
-              {categorias.map((categoria) => (
-                <option key={categoria.id} value={String(categoria.id)}>
-                  {categoria.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
+          {mostrarCategoria && (
+            <label className={estilos.etiqueta}>
+              Categoría
+              <select name="categoria" defaultValue={filtros.categoria ?? ""} className={estilos.campo}>
+                <option value="">Todas</option>
+                {categorias.map((categoria) => (
+                  <option key={categoria.id} value={String(categoria.id)}>
+                    {categoria.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <label className={estilos.etiqueta}>
             Marca
@@ -110,7 +113,7 @@ export default function FiltrosCatalogo({ slug, filtros, marcas, categorias }) {
             <button type="submit" className="boton">
               Aplicar
             </button>
-            <Link href={`/${slug}`} className="boton boton-secundario">
+            <Link href={ruta} className="boton boton-secundario">
               Limpiar
             </Link>
           </div>

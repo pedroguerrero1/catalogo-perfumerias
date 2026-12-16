@@ -9,7 +9,7 @@ const MARCAS = [
 const CATEGORIAS = [{ id: 30, nombre: "Perfumes", slug: "perfumes" }];
 
 function renderizar(filtros = {}) {
-  return render(<FiltrosCatalogo slug="lumiere" filtros={filtros} marcas={MARCAS} categorias={CATEGORIAS} />);
+  return render(<FiltrosCatalogo ruta="/lumiere" filtros={filtros} marcas={MARCAS} categorias={CATEGORIAS} />);
 }
 
 describe("FiltrosCatalogo", () => {
@@ -58,5 +58,21 @@ describe("FiltrosCatalogo", () => {
     renderizar({ marca: "10" });
 
     expect(screen.getByRole("link", { name: "Limpiar" }).getAttribute("href")).toBe("/lumiere");
+  });
+
+  it("en la página de categoría filtra esa misma página y no ofrece elegir otra categoría", () => {
+    render(
+      <FiltrosCatalogo
+        ruta="/lumiere/categorias/decants"
+        filtros={{}}
+        marcas={MARCAS}
+        categorias={CATEGORIAS}
+        mostrarCategoria={false}
+      />,
+    );
+
+    expect(screen.getByRole("search").getAttribute("action")).toBe("/lumiere/categorias/decants");
+    expect(screen.queryByLabelText("Categoría")).toBeNull();
+    expect(screen.getByRole("link", { name: "Limpiar" }).getAttribute("href")).toBe("/lumiere/categorias/decants");
   });
 });

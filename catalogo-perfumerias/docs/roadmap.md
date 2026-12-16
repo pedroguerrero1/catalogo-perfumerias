@@ -87,7 +87,7 @@ Consulta con JPA Specifications (D-031). Fuera de esta etapa: botón de WhatsApp
 - ✅ 9.4 Categorías y marcas públicas (menú, opciones de filtro y categoría por slug) y tests
 - ✅ 9.5 Frontend: service público, tarjeta de producto y grilla paginada en `/[slug]`; marcas y productos en la demo
 - ✅ 9.6 Frontend: búsqueda, filtros y orden en la URL (formulario GET), `noindex` con filtros
-- ⬜ 9.7 Frontend: página de categoría `/[slug]/categorias/[categoria]`
+- ✅ 9.7 Frontend: página de categoría `/[slug]/categorias/[categoria]`
 - ⬜ 9.8 Frontend: detalle de producto `/[slug]/productos/[producto]` con metadatos, canonical y Open Graph
 - ⬜ 9.9 `sitemap.xml` y `robots.txt`
 

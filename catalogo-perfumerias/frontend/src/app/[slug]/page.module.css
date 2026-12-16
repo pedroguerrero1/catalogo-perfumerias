@@ -2,11 +2,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-3);
-  padding-block: var(--espacio-7);
+  padding-block: var(--espacio-7) var(--espacio-6);
 }
 
 .descripcion {
   max-width: 36rem;
   font-size: 1.125rem;
   color: var(--color-texto-suave);
+}
+
+.tituloSeccion {
+  margin-bottom: var(--espacio-4);
 }

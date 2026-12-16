@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import TarjetaProducto from "./TarjetaProducto";
+
+const producto = (cambios = {}) => ({
+  id: 1,
+  nombre: "Sauvage",
+  slug: "dior-sauvage-edp-100ml",
+  marca: { id: 10, nombre: "Dior" },
+  tipoProducto: { id: 20, nombre: "EDP" },
+  mililitros: 100,
+  precio: 189000,
+  disponible: true,
+  ...cambios,
+});
+
+describe("TarjetaProducto", () => {
+  it("muestra marca, nombre, presentación y precio", () => {
+    render(<TarjetaProducto producto={producto()} slugPerfumeria="lumiere" />);
+
+    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Sauvage");
+    expect(screen.getByText("EDP · 100 ml")).toBeTruthy();
+    expect(screen.getByText(/189\.000/)).toBeTruthy();
+  });
+
+  it("el nombre enlaza al detalle del producto dentro de la perfumería", () => {
+    render(<TarjetaProducto producto={producto()} slugPerfumeria="lumiere" />);
+
+    expect(screen.getByRole("link", { name: "Sauvage" }).getAttribute("href")).toBe(
+      "/lumiere/productos/dior-sauvage-edp-100ml",
+    );
+  });
+
+  it("un producto disponible no dice Sin stock", () => {
+    render(<TarjetaProducto producto={producto()} slugPerfumeria="lumiere" />);
+
+    expect(screen.queryByText("Sin stock")).toBeNull();
+  });
+
+  it("un producto sin stock lo dice claramente", () => {
+    render(<TarjetaProducto producto={producto({ disponible: false })} slugPerfumeria="lumiere" />);
+
+    expect(screen.getByText("Sin stock")).toBeTruthy();
+  });
+});

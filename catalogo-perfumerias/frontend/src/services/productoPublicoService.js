@@ -1,0 +1,18 @@
+import { llamarApi } from "./api";
+
+// Productos del catálogo público (D-031). Devuelve la página tal cual la arma el backend (D-025):
+// { contenido, pagina, tamanio, totalElementos, totalPaginas }.
+// parametros: los del endpoint (pagina desde 0, tamanio, orden, buscar, marca, categoria, genero,
+// precioMin, precioMax). Los vacíos no se mandan: un "?marca=" vacío no es "sin filtro" para Spring.
+// Sin try/catch: si la perfumería no existe, la página ya respondió 404 antes de llamar acá,
+// y cualquier otro error lo muestra app/error.jsx.
+export async function listarProductos(slug, parametros = {}) {
+  const query = new URLSearchParams();
+  for (const [nombre, valor] of Object.entries(parametros)) {
+    if (valor !== undefined && valor !== null && valor !== "") {
+      query.set(nombre, String(valor));
+    }
+  }
+  const texto = query.toString();
+  return llamarApi(`/api/publico/${slug}/productos${texto ? `?${texto}` : ""}`);
+}

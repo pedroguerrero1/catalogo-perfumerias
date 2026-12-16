@@ -42,8 +42,21 @@ public class PerfumeriaService {
     /** Catálogo público (D-004): inexistente o inactiva dan el mismo 404. */
     @Transactional(readOnly = true)
     public PerfumeriaPublicaResponseDTO obtenerPublica(String slug) {
+        return perfumeriaMapper.aPublica(buscarPublica(slug));
+    }
+
+    /**
+     * Id de la perfumería del slug de la URL, para los services del catálogo público (productos, categorías,
+     * marcas), que trabajan con el id (D-021). Misma regla y mismo 404 que obtenerPublica.
+     */
+    @Transactional(readOnly = true)
+    public Long obtenerIdPublico(String slug) {
+        return buscarPublica(slug).getId();
+    }
+
+    /** Qué perfumería se ve en el catálogo se decide solo acá: existe y está activa. */
+    private Perfumeria buscarPublica(String slug) {
         return perfumeriaRepository.findBySlugAndActivaTrue(slug)
-                .map(perfumeriaMapper::aPublica)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Perfumería no encontrada: " + slug));
     }
 

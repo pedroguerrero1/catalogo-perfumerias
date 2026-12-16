@@ -8,6 +8,7 @@ import com.catalogoperfumerias.entity.Perfumeria;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.CategoriaMapper;
 import com.catalogoperfumerias.mapper.MarcaMapper;
+import com.catalogoperfumerias.mapper.PerfumeriaMapper;
 import com.catalogoperfumerias.repository.CategoriaRepository;
 import com.catalogoperfumerias.repository.MarcaRepository;
 import com.catalogoperfumerias.repository.PerfumeriaRepository;
@@ -50,7 +51,9 @@ class CatalogoPublicoServiceTest {
 
     @BeforeEach
     void setUp() {
-        catalogoPublicoService = new CatalogoPublicoService(perfumeriaRepository, categoriaRepository,
+        // PerfumeriaService real sobre el repositorio mockeado: los 404 de perfumería prueban la regla de verdad.
+        PerfumeriaService perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper());
+        catalogoPublicoService = new CatalogoPublicoService(perfumeriaService, categoriaRepository,
                 marcaRepository, new CategoriaMapper(), new MarcaMapper());
     }
 

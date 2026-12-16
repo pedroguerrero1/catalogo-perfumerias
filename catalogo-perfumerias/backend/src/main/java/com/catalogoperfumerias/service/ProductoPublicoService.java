@@ -2,10 +2,8 @@ package com.catalogoperfumerias.service;
 
 import com.catalogoperfumerias.dto.FiltroCatalogoDTO;
 import com.catalogoperfumerias.dto.ProductoPublicoResponseDTO;
-import com.catalogoperfumerias.entity.Perfumeria;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.ProductoMapper;
-import com.catalogoperfumerias.repository.PerfumeriaRepository;
 import com.catalogoperfumerias.repository.ProductoRepository;
 import com.catalogoperfumerias.repository.ProductoSpecifications;
 import org.springframework.data.domain.Page;
@@ -21,14 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ProductoPublicoService {
 
-    private final PerfumeriaRepository perfumeriaRepository;
+    private final PerfumeriaService perfumeriaService;
     private final ProductoRepository productoRepository;
     private final ProductoMapper productoMapper;
 
-    public ProductoPublicoService(PerfumeriaRepository perfumeriaRepository,
+    public ProductoPublicoService(PerfumeriaService perfumeriaService,
                                   ProductoRepository productoRepository,
                                   ProductoMapper productoMapper) {
-        this.perfumeriaRepository = perfumeriaRepository;
+        this.perfumeriaService = perfumeriaService;
         this.productoRepository = productoRepository;
         this.productoMapper = productoMapper;
     }
@@ -37,7 +35,7 @@ public class ProductoPublicoService {
     @Transactional(readOnly = true)
     public Page<ProductoPublicoResponseDTO> listar(String slugPerfumeria, FiltroCatalogoDTO filtro,
                                                    Pageable pageable) {
-        Long perfumeriaId = buscarPerfumeria(slugPerfumeria).getId();
+        Long perfumeriaId = perfumeriaService.obtenerIdPublico(slugPerfumeria);
         return productoRepository.findAll(ProductoSpecifications.catalogoPublico(perfumeriaId, filtro), pageable)
                 .map(productoMapper::aPublico);
     }
@@ -48,15 +46,9 @@ public class ProductoPublicoService {
      */
     @Transactional(readOnly = true)
     public ProductoPublicoResponseDTO obtener(String slugPerfumeria, String slugProducto) {
-        Long perfumeriaId = buscarPerfumeria(slugPerfumeria).getId();
+        Long perfumeriaId = perfumeriaService.obtenerIdPublico(slugPerfumeria);
         return productoRepository.findByPerfumeriaIdAndSlugAndActivoTrue(perfumeriaId, slugProducto)
                 .map(productoMapper::aPublico)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado: " + slugProducto));
-    }
-
-    /** Inexistente o inactiva: el mismo 404 que da PerfumeriaService.obtenerPublica. */
-    private Perfumeria buscarPerfumeria(String slug) {
-        return perfumeriaRepository.findBySlugAndActivaTrue(slug)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Perfumería no encontrada: " + slug));
     }
 }

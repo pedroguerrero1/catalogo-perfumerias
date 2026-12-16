@@ -2,13 +2,11 @@ package com.catalogoperfumerias.service;
 
 import com.catalogoperfumerias.dto.CategoriaResponseDTO;
 import com.catalogoperfumerias.dto.MarcaResponseDTO;
-import com.catalogoperfumerias.entity.Perfumeria;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.CategoriaMapper;
 import com.catalogoperfumerias.mapper.MarcaMapper;
 import com.catalogoperfumerias.repository.CategoriaRepository;
 import com.catalogoperfumerias.repository.MarcaRepository;
-import com.catalogoperfumerias.repository.PerfumeriaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,18 +19,18 @@ import java.util.List;
 @Service
 public class CatalogoPublicoService {
 
-    private final PerfumeriaRepository perfumeriaRepository;
+    private final PerfumeriaService perfumeriaService;
     private final CategoriaRepository categoriaRepository;
     private final MarcaRepository marcaRepository;
     private final CategoriaMapper categoriaMapper;
     private final MarcaMapper marcaMapper;
 
-    public CatalogoPublicoService(PerfumeriaRepository perfumeriaRepository,
+    public CatalogoPublicoService(PerfumeriaService perfumeriaService,
                                   CategoriaRepository categoriaRepository,
                                   MarcaRepository marcaRepository,
                                   CategoriaMapper categoriaMapper,
                                   MarcaMapper marcaMapper) {
-        this.perfumeriaRepository = perfumeriaRepository;
+        this.perfumeriaService = perfumeriaService;
         this.categoriaRepository = categoriaRepository;
         this.marcaRepository = marcaRepository;
         this.categoriaMapper = categoriaMapper;
@@ -42,7 +40,7 @@ public class CatalogoPublicoService {
     /** Solo las que tienen algún producto activo: el menú no lleva a listados vacíos. */
     @Transactional(readOnly = true)
     public List<CategoriaResponseDTO> listarCategorias(String slugPerfumeria) {
-        return categoriaRepository.buscarConProductosActivos(buscarPerfumeria(slugPerfumeria).getId()).stream()
+        return categoriaRepository.buscarConProductosActivos(perfumeriaService.obtenerIdPublico(slugPerfumeria)).stream()
                 .map(categoriaMapper::aResponse)
                 .toList();
     }
@@ -53,21 +51,15 @@ public class CatalogoPublicoService {
      */
     @Transactional(readOnly = true)
     public CategoriaResponseDTO obtenerCategoria(String slugPerfumeria, String slugCategoria) {
-        return categoriaRepository.findByPerfumeriaIdAndSlug(buscarPerfumeria(slugPerfumeria).getId(), slugCategoria)
+        return categoriaRepository.findByPerfumeriaIdAndSlug(perfumeriaService.obtenerIdPublico(slugPerfumeria), slugCategoria)
                 .map(categoriaMapper::aResponse)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Categoría no encontrada: " + slugCategoria));
     }
 
     @Transactional(readOnly = true)
     public List<MarcaResponseDTO> listarMarcas(String slugPerfumeria) {
-        return marcaRepository.buscarConProductosActivos(buscarPerfumeria(slugPerfumeria).getId()).stream()
+        return marcaRepository.buscarConProductosActivos(perfumeriaService.obtenerIdPublico(slugPerfumeria)).stream()
                 .map(marcaMapper::aResponse)
                 .toList();
-    }
-
-    /** Inexistente o inactiva: el mismo 404 que en PerfumeriaService y ProductoPublicoService. */
-    private Perfumeria buscarPerfumeria(String slug) {
-        return perfumeriaRepository.findBySlugAndActivaTrue(slug)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Perfumería no encontrada: " + slug));
     }
 }

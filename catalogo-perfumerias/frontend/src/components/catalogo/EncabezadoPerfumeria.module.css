@@ -13,6 +13,14 @@
   padding-block: var(--espacio-2);
 }
 
+/* Nombre a la izquierda y carrito a la derecha, en la misma fila en celulares. */
+.principal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
 .nombre {
   display: inline-flex;
   align-items: center;
@@ -57,12 +65,30 @@
   color: var(--color-texto);
 }
 
+/* En pantallas anchas: nombre, categorías y carrito en una sola fila. display: contents deja que el nombre
+   y el carrito se ubiquen en la grilla de .barra como si no estuvieran dentro de .principal. */
 @media (min-width: 48rem) {
   .barra {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--espacio-5);
     min-height: 4rem;
     padding-block: 0;
+  }
+
+  .principal {
+    display: contents;
+  }
+
+  .menu {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .carrito {
+    grid-column: 3;
+    grid-row: 1;
   }
 }

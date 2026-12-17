@@ -5,6 +5,7 @@ import { obtenerProductoPublico } from "@/services/productoPublicoService";
 import { GENEROS } from "@/utils/filtrosCatalogo";
 import { formatearPrecio, recortarTexto } from "@/utils/formato";
 import { imagenOpenGraph, OPEN_GRAPH } from "@/utils/imagenes";
+import BotonesCompra from "@/components/catalogo/BotonesCompra";
 import FotoProducto from "@/components/catalogo/FotoProducto";
 import estilos from "./page.module.css";
 
@@ -109,6 +110,7 @@ export default async function PaginaProducto({ params }) {
           <p className={producto.disponible ? estilos.disponible : estilos.sinStock}>
             {producto.disponible ? "Disponible" : "Sin stock"}
           </p>
+          <BotonesCompra producto={producto} slugPerfumeria={slug} />
 
           {producto.descripcion && <p className={estilos.descripcion}>{producto.descripcion}</p>}
 

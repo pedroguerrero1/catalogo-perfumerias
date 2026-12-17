@@ -1,0 +1,36 @@
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-3);
+}
+
+/* En el detalle, cada botón ocupa todo el ancho en celulares: el pulgar llega fácil. */
+.botones > :is(a, button) {
+  flex: 1 1 12rem;
+}
+
+/* En la tarjeta: por encima del enlace estirado (TarjetaProducto), si no el toque abriría el detalle. */
+.compactos {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--espacio-2);
+}
+
+.compactos > button {
+  flex-basis: 100%;
+  min-height: 2.5rem;
+  padding-inline: var(--espacio-3);
+  font-size: 0.875rem;
+}
+
+.aviso {
+  flex-basis: 100%;
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+}
+
+.aviso:empty {
+  min-height: 0;
+}

@@ -10,4 +10,7 @@ public interface CredencialesMercadoPagoRepository extends JpaRepository<Credenc
 
     // Panel (la perfumería del usuario), catálogo (¿tiene pagos habilitados?) y webhook (la del id en la URL).
     Optional<CredencialesMercadoPago> findByPerfumeriaId(Long perfumeriaId);
+
+    // Catálogo público: ¿la perfumería cobra online? Sin traer la fila con los secretos cifrados.
+    boolean existsByPerfumeriaIdAndActivoTrue(Long perfumeriaId);
 }

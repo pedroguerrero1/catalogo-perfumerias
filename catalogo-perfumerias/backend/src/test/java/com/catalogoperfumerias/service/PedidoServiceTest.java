@@ -72,7 +72,7 @@ class PedidoServiceTest {
 
     @BeforeEach
     void setUp() {
-        PerfumeriaService perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper(), null, null);
+        PerfumeriaService perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper(), null, null, null);
         // Semilla fija: el código sale siempre igual, pero con el mismo algoritmo que en producción.
         GeneradorCodigoPedido generador = new GeneradorCodigoPedido(new Random(42));
         pedidoService = new PedidoService(perfumeriaService, perfumeriaRepository, productoRepository,

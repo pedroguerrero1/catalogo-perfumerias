@@ -33,13 +33,14 @@ class PerfumeriaPublicaControllerTest {
         given(perfumeriaService.obtenerPublica("lumiere")).willReturn(new PerfumeriaPublicaResponseDTO(
                 "lumiere", "Lumière", "Perfumes importados", null, "#1A2B3C", "5491122334455",
                 "lumiere.perfumes", "Av. Siempre Viva 742", "hola@lumiere.test",
-                "Lumière", "Perfumes importados"));
+                "Lumière", "Perfumes importados", true));
 
         mockMvc.perform(get("/api/publico/lumiere"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slug").value("lumiere"))
                 .andExpect(jsonPath("$.whatsapp").value("5491122334455"))
                 .andExpect(jsonPath("$.seoTitulo").value("Lumière"))
+                .andExpect(jsonPath("$.pagosHabilitados").value(true))
                 // Lo público no expone identificadores internos.
                 .andExpect(jsonPath("$.id").doesNotExist())
                 .andExpect(jsonPath("$.activa").doesNotExist());

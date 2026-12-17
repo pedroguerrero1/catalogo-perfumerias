@@ -28,15 +28,18 @@ public class PerfumeriaService {
     private final PerfumeriaMapper perfumeriaMapper;
     private final ImagenService imagenService;
     private final ApplicationEventPublisher eventos;
+    private final CredencialesMercadoPagoService credencialesService;
 
     public PerfumeriaService(PerfumeriaRepository perfumeriaRepository,
                              PerfumeriaMapper perfumeriaMapper,
                              ImagenService imagenService,
-                             ApplicationEventPublisher eventos) {
+                             ApplicationEventPublisher eventos,
+                             CredencialesMercadoPagoService credencialesService) {
         this.perfumeriaRepository = perfumeriaRepository;
         this.perfumeriaMapper = perfumeriaMapper;
         this.imagenService = imagenService;
         this.eventos = eventos;
+        this.credencialesService = credencialesService;
     }
 
     /** Panel: la perfumería del usuario autenticado (D-021). */
@@ -78,10 +81,14 @@ public class PerfumeriaService {
         return perfumeriaMapper.aConfiguracion(perfumeria);
     }
 
-    /** Catálogo público (D-004): inexistente o inactiva dan el mismo 404. */
+    /**
+     * Catálogo público (D-004): inexistente o inactiva dan el mismo 404.
+     * Dice si cobra con Mercado Pago, para mostrar u ocultar los botones de compra (D-036).
+     */
     @Transactional(readOnly = true)
     public PerfumeriaPublicaResponseDTO obtenerPublica(String slug) {
-        return perfumeriaMapper.aPublica(buscarPublica(slug));
+        Perfumeria perfumeria = buscarPublica(slug);
+        return perfumeriaMapper.aPublica(perfumeria, credencialesService.pagosHabilitados(perfumeria.getId()));
     }
 
     /**

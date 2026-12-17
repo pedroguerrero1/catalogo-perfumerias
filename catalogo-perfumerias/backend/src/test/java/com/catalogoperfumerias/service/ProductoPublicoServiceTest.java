@@ -67,8 +67,9 @@ class ProductoPublicoServiceTest {
     void setUp() {
         ProductoMapper mapper = new ProductoMapper(new MarcaMapper(), new CategoriaMapper(), new TipoProductoMapper());
         // PerfumeriaService real sobre el repositorio mockeado: los 404 de perfumería prueban la regla de verdad.
-        // Solo se usa la búsqueda por slug: imágenes y eventos no intervienen.
-        PerfumeriaService perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper(), null, null);
+        // Solo se usa la búsqueda por slug: imágenes, eventos y credenciales no intervienen.
+        PerfumeriaService perfumeriaService =
+                new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper(), null, null, null);
         productoPublicoService = new ProductoPublicoService(perfumeriaService, productoRepository, mapper);
     }
 

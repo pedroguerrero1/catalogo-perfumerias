@@ -26,8 +26,11 @@ public class PerfumeriaMapper {
                 perfumeria.getSeoDescripcion());
     }
 
-    /** Sin título o descripción SEO propios, se usan el nombre y la descripción (modelo-datos.md). */
-    public PerfumeriaPublicaResponseDTO aPublica(Perfumeria perfumeria) {
+    /**
+     * Sin título o descripción SEO propios, se usan el nombre y la descripción (modelo-datos.md).
+     * pagosHabilitados no es un dato de la perfumería: lo calcula CredencialesMercadoPagoService.
+     */
+    public PerfumeriaPublicaResponseDTO aPublica(Perfumeria perfumeria, boolean pagosHabilitados) {
         return new PerfumeriaPublicaResponseDTO(
                 perfumeria.getSlug(),
                 perfumeria.getNombre(),
@@ -39,7 +42,8 @@ public class PerfumeriaMapper {
                 perfumeria.getDireccion(),
                 perfumeria.getEmailContacto(),
                 perfumeria.getSeoTitulo() != null ? perfumeria.getSeoTitulo() : perfumeria.getNombre(),
-                perfumeria.getSeoDescripcion() != null ? perfumeria.getSeoDescripcion() : perfumeria.getDescripcion());
+                perfumeria.getSeoDescripcion() != null ? perfumeria.getSeoDescripcion() : perfumeria.getDescripcion(),
+                pagosHabilitados);
     }
 
     /** Copia los datos editables. Ni slug, ni activa, ni logo: no los cambia el admin desde este formulario. */

@@ -47,6 +47,9 @@ class PerfumeriaServiceTest {
     @Mock
     private ApplicationEventPublisher eventos;
 
+    @Mock
+    private CredencialesMercadoPagoService credencialesService;
+
     private PerfumeriaService perfumeriaService;
 
     private final MockMultipartFile logo = new MockMultipartFile("archivo", "logo.png", "image/png",
@@ -54,7 +57,8 @@ class PerfumeriaServiceTest {
 
     @BeforeEach
     void setUp() {
-        perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper(), imagenService, eventos);
+        perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper(), imagenService, eventos,
+                credencialesService);
     }
 
     @Nested
@@ -196,6 +200,25 @@ class PerfumeriaServiceTest {
 
             assertThat(publica.seoTitulo()).isEqualTo("Lumière | Perfumes importados");
             assertThat(publica.seoDescripcion()).isEqualTo("Perfumes originales con envío a todo el país");
+        }
+
+        @Test
+        void diceSiLaPerfumeriaTienePagosHabilitados() {
+            // La regla la decide CredencialesMercadoPagoService; acá se prueba que se consulte con el id del slug.
+            when(perfumeriaRepository.findBySlugAndActivaTrue("lumiere"))
+                    .thenReturn(Optional.of(perfumeria(PERFUMERIA_A, "lumiere", "Lumière")));
+            when(credencialesService.pagosHabilitados(PERFUMERIA_A)).thenReturn(true);
+
+            assertThat(perfumeriaService.obtenerPublica("lumiere").pagosHabilitados()).isTrue();
+        }
+
+        @Test
+        void sinPagosHabilitadosLoInforma() {
+            when(perfumeriaRepository.findBySlugAndActivaTrue("lumiere"))
+                    .thenReturn(Optional.of(perfumeria(PERFUMERIA_A, "lumiere", "Lumière")));
+
+            // El mock devuelve false por defecto: sin credenciales activas.
+            assertThat(perfumeriaService.obtenerPublica("lumiere").pagosHabilitados()).isFalse();
         }
 
         @Test

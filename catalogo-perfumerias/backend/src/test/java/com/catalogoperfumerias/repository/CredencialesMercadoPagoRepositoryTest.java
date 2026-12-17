@@ -70,6 +70,18 @@ class CredencialesMercadoPagoRepositoryTest {
     }
 
     @Test
+    void pagosHabilitadosSoloConCredencialesActivasDeEsaPerfumeria() {
+        CredencialesMercadoPago deB = repository.findByPerfumeriaId(perfumeriaB.getId()).orElseThrow();
+        deB.setActivo(true);
+        repository.saveAndFlush(deB);
+
+        assertThat(repository.existsByPerfumeriaIdAndActivoTrue(perfumeriaB.getId())).isTrue();
+        // A tiene credenciales pero inactivas; C no tiene. Ninguna ve las activas de B.
+        assertThat(repository.existsByPerfumeriaIdAndActivoTrue(perfumeriaA.getId())).isFalse();
+        assertThat(repository.existsByPerfumeriaIdAndActivoTrue(perfumeriaSinCredenciales.getId())).isFalse();
+    }
+
+    @Test
     void unaPerfumeriaNoPuedeTenerDosFilas() {
         // uk_credenciales_mercadopago_perfumeria: guardar otra vez se resuelve actualizando la fila existente.
         // Con id IDENTITY el INSERT sale en el save, no al hacer flush.

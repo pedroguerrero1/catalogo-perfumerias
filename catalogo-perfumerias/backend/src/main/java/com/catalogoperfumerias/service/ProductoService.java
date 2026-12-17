@@ -17,14 +17,19 @@ import com.catalogoperfumerias.repository.PerfumeriaRepository;
 import com.catalogoperfumerias.repository.ProductoRepository;
 import com.catalogoperfumerias.repository.ProductoSpecifications;
 import com.catalogoperfumerias.repository.TipoProductoRepository;
+import com.catalogoperfumerias.service.ImagenService.ImagenDescartada;
+import com.catalogoperfumerias.service.ImagenService.ImagenSubida;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * CRUD de productos del panel. Perfumería por parámetro (D-021); marca, categoría y tipo se buscan
  * en esa misma perfumería antes de asignarlos (D-013); slug fijo desde la creación (D-014).
+ * La imagen se sube a Cloudinary con ImagenService (D-003).
  */
 @Service
 public class ProductoService {
@@ -32,25 +37,34 @@ public class ProductoService {
     /** Largo de productos.slug en la V1. */
     static final int LARGO_MAXIMO_SLUG = 180;
 
+    /** Carpeta de las fotos de productos dentro de la de la perfumería en Cloudinary. */
+    static final String CARPETA_IMAGENES = "productos";
+
     private final ProductoRepository productoRepository;
     private final MarcaRepository marcaRepository;
     private final CategoriaRepository categoriaRepository;
     private final TipoProductoRepository tipoProductoRepository;
     private final PerfumeriaRepository perfumeriaRepository;
     private final ProductoMapper productoMapper;
+    private final ImagenService imagenService;
+    private final ApplicationEventPublisher eventos;
 
     public ProductoService(ProductoRepository productoRepository,
                            MarcaRepository marcaRepository,
                            CategoriaRepository categoriaRepository,
                            TipoProductoRepository tipoProductoRepository,
                            PerfumeriaRepository perfumeriaRepository,
-                           ProductoMapper productoMapper) {
+                           ProductoMapper productoMapper,
+                           ImagenService imagenService,
+                           ApplicationEventPublisher eventos) {
         this.productoRepository = productoRepository;
         this.marcaRepository = marcaRepository;
         this.categoriaRepository = categoriaRepository;
         this.tipoProductoRepository = tipoProductoRepository;
         this.perfumeriaRepository = perfumeriaRepository;
         this.productoMapper = productoMapper;
+        this.imagenService = imagenService;
+        this.eventos = eventos;
     }
 
     /**
@@ -114,10 +128,48 @@ public class ProductoService {
         return productoMapper.aResponse(producto);
     }
 
-    /** "Producto con pedidos → 409" se agrega en la Etapa 12, cuando existan los pedidos (D-009). */
+    /**
+     * Sube la imagen y reemplaza la anterior, que se borra de Cloudinary cuando se confirma la transacción.
+     * El producto se busca antes de subir: uno de otra perfumería da 404 sin tocar Cloudinary.
+     * Si la base fallara después de subir, la imagen nueva queda huérfana en Cloudinary: no rompe nada.
+     */
+    @Transactional
+    public ProductoResponseDTO cambiarImagen(Long id, MultipartFile archivo, Long perfumeriaId) {
+        Producto producto = buscar(id, perfumeriaId);
+        String anterior = producto.getImagenId();
+        ImagenSubida subida = imagenService.subir(archivo, perfumeriaId, CARPETA_IMAGENES);
+        producto.setImagenUrl(subida.url());
+        producto.setImagenId(subida.id());
+        descartarImagen(anterior);
+        return productoMapper.aResponse(producto);
+    }
+
+    /** Sin imagen, el catálogo muestra el lugar vacío. Quitarla dos veces no es un error. */
+    @Transactional
+    public ProductoResponseDTO quitarImagen(Long id, Long perfumeriaId) {
+        Producto producto = buscar(id, perfumeriaId);
+        descartarImagen(producto.getImagenId());
+        producto.setImagenUrl(null);
+        producto.setImagenId(null);
+        return productoMapper.aResponse(producto);
+    }
+
+    /**
+     * Su imagen también se borra de Cloudinary, después del commit.
+     * "Producto con pedidos → 409" se agrega en la Etapa 12, cuando existan los pedidos (D-009).
+     */
     @Transactional
     public void eliminar(Long id, Long perfumeriaId) {
-        productoRepository.delete(buscar(id, perfumeriaId));
+        Producto producto = buscar(id, perfumeriaId);
+        productoRepository.delete(producto);
+        descartarImagen(producto.getImagenId());
+    }
+
+    /** ImagenService la borra recién cuando se confirma la transacción (ImagenService.alDescartarse). */
+    private void descartarImagen(String imagenId) {
+        if (imagenId != null) {
+            eventos.publishEvent(new ImagenDescartada(imagenId));
+        }
     }
 
     /**

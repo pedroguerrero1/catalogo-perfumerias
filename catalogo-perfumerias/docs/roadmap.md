@@ -107,7 +107,7 @@ Servicio de imágenes. Sin botón de consulta por WhatsApp ni pedido por WhatsAp
 Imágenes con Cloudinary subidas a través del backend (D-003); necesita la cuenta y `CLOUDINARY_URL`.
 - ✅ 11.1 Quitar la consulta por WhatsApp y `comportamiento_sin_stock` (migración V2, D-036)
 - ✅ 11.2 Backend: Cloudinary (`CloudinaryConfig` con `CLOUDINARY_URL`) e `ImagenService` con validación de formato y tamaño, errores 400, 413 y 502
-- ⬜ 11.3 Backend: subir y quitar la imagen de un producto (`/api/admin/productos/{id}/imagen`), borrando la anterior, con aislamiento y tests
+- ✅ 11.3 Backend: subir y quitar la imagen de un producto (`/api/admin/productos/{id}/imagen`); la anterior se borra después del commit (`ImagenDescartada`)
 - ⬜ 11.4 Backend: subir y quitar el logo de la perfumería
 - ⬜ 11.5 Frontend: imágenes reales en el catálogo con transformaciones de Cloudinary, `alt` y carga diferida
 - ⬜ 11.6 Frontend: subir y quitar la imagen del producto y el logo desde el panel

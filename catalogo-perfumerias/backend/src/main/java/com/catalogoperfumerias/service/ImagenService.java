@@ -6,6 +6,8 @@ import com.cloudinary.Cloudinary;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -20,6 +22,9 @@ import java.util.Map;
  *
  * El tamaño máximo (5 MB) lo controla Spring al recibir el archivo (spring.servlet.multipart en
  * application.yml): un archivo más grande ni siquiera llega a este service.
+ *
+ * Las imágenes que dejan de usarse no se borran en el momento: el service que las reemplaza publica
+ * ImagenDescartada y se borran recién cuando la transacción se confirma (alDescartarse).
  */
 @Service
 public class ImagenService {
@@ -49,6 +54,14 @@ public class ImagenService {
      * @param id  public_id de Cloudinary, con la carpeta incluida
      */
     public record ImagenSubida(String url, String id) {
+    }
+
+    /**
+     * Evento: una imagen dejó de usarse (se reemplazó, se quitó o se eliminó su producto).
+     *
+     * @param id public_id de Cloudinary
+     */
+    public record ImagenDescartada(String id) {
     }
 
     /**
@@ -101,6 +114,16 @@ public class ImagenService {
         } catch (IOException | RuntimeException ex) {
             log.warn("No se pudo borrar la imagen {} de Cloudinary", imagenId, ex);
         }
+    }
+
+    /**
+     * Borra la imagen descartada solo si la transacción que la descartó se confirmó. Si se borrara antes
+     * y la base fallara al guardar, el producto quedaría apuntando a una imagen que ya no existe.
+     * Con rollback no se borra nada: la base sigue usando la imagen anterior.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void alDescartarse(ImagenDescartada evento) {
+        borrar(evento.id());
     }
 
     private static byte[] leer(MultipartFile archivo) {

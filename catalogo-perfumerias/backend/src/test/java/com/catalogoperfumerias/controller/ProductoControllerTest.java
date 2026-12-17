@@ -24,8 +24,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -40,6 +42,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -403,6 +406,73 @@ class ProductoControllerTest {
                                     {"stock": 1}
                                     """))
                     .andExpect(status().isNotFound());
+        }
+    }
+
+    @Nested
+    class Imagen {
+
+        private final MockMultipartFile foto = new MockMultipartFile("archivo", "sauvage.jpg", "image/jpeg",
+                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF});
+
+        @Test
+        void subirResponde200ConElProductoYPasaElArchivoYLaPerfumeriaDelUsuario() throws Exception {
+            given(productoService.cambiarImagen(eq(9L), any(), eq(PERFUMERIA_ID))).willReturn(SAUVAGE);
+
+            mockMvc.perform(multipart(URL + "/9/imagen").file(foto).with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(9));
+
+            ArgumentCaptor<MultipartFile> archivo = ArgumentCaptor.forClass(MultipartFile.class);
+            verify(productoService).cambiarImagen(eq(9L), archivo.capture(), eq(PERFUMERIA_ID));
+            assertThat(archivo.getValue().getOriginalFilename()).isEqualTo("sauvage.jpg");
+        }
+
+        @Test
+        void sinLaParteArchivoResponde400SinLlamarAlService() throws Exception {
+            MockMultipartFile otraParte = new MockMultipartFile("imagen", "sauvage.jpg", "image/jpeg", new byte[]{1});
+
+            mockMvc.perform(multipart(URL + "/9/imagen").file(otraParte).with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Elegí una imagen para subir"));
+
+            verifyNoInteractions(productoService);
+        }
+
+        @Test
+        void conJsonEnVezDeMultipartResponde415() throws Exception {
+            mockMvc.perform(post(URL + "/9/imagen").with(UsuarioDePrueba.admin(PERFUMERIA_ID))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"))
+                    .andExpect(status().isUnsupportedMediaType());
+
+            verifyNoInteractions(productoService);
+        }
+
+        @Test
+        void subirAUnProductoDeOtraPerfumeriaResponde404() throws Exception {
+            given(productoService.cambiarImagen(eq(9L), any(), eq(PERFUMERIA_ID)))
+                    .willThrow(new RecursoNoEncontradoException("Producto", 9L));
+
+            mockMvc.perform(multipart(URL + "/9/imagen").file(foto).with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        void quitarResponde200ConElProducto() throws Exception {
+            given(productoService.quitarImagen(9L, PERFUMERIA_ID)).willReturn(SAUVAGE);
+
+            mockMvc.perform(delete(URL + "/9/imagen").with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.imagenUrl").isEmpty());
+        }
+
+        @Test
+        void sinRolAdminNoPuedeSubirImagenes() throws Exception {
+            mockMvc.perform(multipart(URL + "/9/imagen").file(foto).with(UsuarioDePrueba.sinRol(PERFUMERIA_ID)))
+                    .andExpect(status().isForbidden());
+
+            verifyNoInteractions(productoService);
         }
     }
 

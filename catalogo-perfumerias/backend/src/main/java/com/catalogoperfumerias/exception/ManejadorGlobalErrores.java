@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.LinkedHashMap;
@@ -186,6 +187,16 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
                                                                           WebRequest request) {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(problema(HttpStatus.CONTENT_TOO_LARGE,
                 "Archivo demasiado grande", "La imagen no puede superar los 5 MB"));
+    }
+
+    /** Un multipart sin la parte que espera el controller, como subir una imagen sin elegir el archivo. */
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestPart(MissingServletRequestPartException ex,
+                                                                     HttpHeaders headers,
+                                                                     HttpStatusCode status,
+                                                                     WebRequest request) {
+        return ResponseEntity.badRequest().body(problema(HttpStatus.BAD_REQUEST, "Falta el archivo",
+                "Elegí una imagen para subir"));
     }
 
     private static ProblemDetail problema(HttpStatus status, String titulo, String detalle) {

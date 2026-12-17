@@ -11,6 +11,7 @@ import com.catalogoperfumerias.entity.Marca;
 import com.catalogoperfumerias.entity.Perfumeria;
 import com.catalogoperfumerias.entity.Producto;
 import com.catalogoperfumerias.entity.TipoProducto;
+import com.catalogoperfumerias.exception.ImagenInvalidaException;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.CategoriaMapper;
 import com.catalogoperfumerias.mapper.MarcaMapper;
@@ -21,6 +22,8 @@ import com.catalogoperfumerias.repository.MarcaRepository;
 import com.catalogoperfumerias.repository.PerfumeriaRepository;
 import com.catalogoperfumerias.repository.ProductoRepository;
 import com.catalogoperfumerias.repository.TipoProductoRepository;
+import com.catalogoperfumerias.service.ImagenService.ImagenDescartada;
+import com.catalogoperfumerias.service.ImagenService.ImagenSubida;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -28,11 +31,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -45,6 +50,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -73,6 +79,15 @@ class ProductoServiceTest {
     @Mock
     private PerfumeriaRepository perfumeriaRepository;
 
+    @Mock
+    private ImagenService imagenService;
+
+    @Mock
+    private ApplicationEventPublisher eventos;
+
+    private final MockMultipartFile foto = new MockMultipartFile("archivo", "sauvage.jpg", "image/jpeg",
+            new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF});
+
     private ProductoService productoService;
 
     private final Marca dior = marca(10L, "Dior");
@@ -83,7 +98,7 @@ class ProductoServiceTest {
     void setUp() {
         ProductoMapper mapper = new ProductoMapper(new MarcaMapper(), new CategoriaMapper(), new TipoProductoMapper());
         productoService = new ProductoService(productoRepository, marcaRepository, categoriaRepository,
-                tipoProductoRepository, perfumeriaRepository, mapper);
+                tipoProductoRepository, perfumeriaRepository, mapper, imagenService, eventos);
     }
 
     @Test
@@ -230,6 +245,92 @@ class ProductoServiceTest {
         productoService.eliminar(50L, PERFUMERIA_A);
 
         verify(productoRepository).delete(producto);
+        verifyNoInteractions(eventos); // no tenía imagen
+    }
+
+    @Test
+    void eliminarUnProductoConImagenLaDescarta() {
+        Producto producto = producto(50L, "Sauvage", "dior-sauvage-edp-100ml");
+        producto.setImagenId("perfumerias/1/productos/vieja");
+        when(productoRepository.findByIdAndPerfumeriaId(50L, PERFUMERIA_A)).thenReturn(Optional.of(producto));
+
+        productoService.eliminar(50L, PERFUMERIA_A);
+
+        verify(eventos).publishEvent(new ImagenDescartada("perfumerias/1/productos/vieja"));
+    }
+
+    @Nested
+    class Imagen {
+
+        @Test
+        void cambiarImagenLaSubeALaCarpetaDeProductosDeLaPerfumeriaYLaGuarda() {
+            Producto producto = producto(50L, "Sauvage", "dior-sauvage-edp-100ml");
+            when(productoRepository.findByIdAndPerfumeriaId(50L, PERFUMERIA_A)).thenReturn(Optional.of(producto));
+            when(imagenService.subir(foto, PERFUMERIA_A, "productos"))
+                    .thenReturn(new ImagenSubida("https://res.cloudinary.com/nueva.jpg", "perfumerias/1/productos/nueva"));
+
+            ProductoResponseDTO respuesta = productoService.cambiarImagen(50L, foto, PERFUMERIA_A);
+
+            assertThat(respuesta.imagenUrl()).isEqualTo("https://res.cloudinary.com/nueva.jpg");
+            assertThat(producto.getImagenId()).isEqualTo("perfumerias/1/productos/nueva");
+            verifyNoInteractions(eventos); // no había una anterior que borrar
+        }
+
+        @Test
+        void cambiarImagenDescartaLaAnterior() {
+            Producto producto = conImagen(producto(50L, "Sauvage", "dior-sauvage-edp-100ml"));
+            when(productoRepository.findByIdAndPerfumeriaId(50L, PERFUMERIA_A)).thenReturn(Optional.of(producto));
+            when(imagenService.subir(foto, PERFUMERIA_A, "productos"))
+                    .thenReturn(new ImagenSubida("https://res.cloudinary.com/nueva.jpg", "perfumerias/1/productos/nueva"));
+
+            productoService.cambiarImagen(50L, foto, PERFUMERIA_A);
+
+            // Se borra después del commit (ImagenService.alDescartarse), no acá.
+            verify(eventos).publishEvent(new ImagenDescartada("perfumerias/1/productos/vieja"));
+            verify(imagenService, never()).borrar(any());
+        }
+
+        @Test
+        void siLaImagenEsInvalidaNoCambiaNadaNiDescartaLaAnterior() {
+            Producto producto = conImagen(producto(50L, "Sauvage", "dior-sauvage-edp-100ml"));
+            when(productoRepository.findByIdAndPerfumeriaId(50L, PERFUMERIA_A)).thenReturn(Optional.of(producto));
+            when(imagenService.subir(foto, PERFUMERIA_A, "productos"))
+                    .thenThrow(new ImagenInvalidaException("No es una imagen"));
+
+            assertThatThrownBy(() -> productoService.cambiarImagen(50L, foto, PERFUMERIA_A))
+                    .isInstanceOf(ImagenInvalidaException.class);
+            assertThat(producto.getImagenId()).isEqualTo("perfumerias/1/productos/vieja");
+            verifyNoInteractions(eventos);
+        }
+
+        @Test
+        void quitarImagenLaVaciaYDescartaLaAnterior() {
+            Producto producto = conImagen(producto(50L, "Sauvage", "dior-sauvage-edp-100ml"));
+            when(productoRepository.findByIdAndPerfumeriaId(50L, PERFUMERIA_A)).thenReturn(Optional.of(producto));
+
+            ProductoResponseDTO respuesta = productoService.quitarImagen(50L, PERFUMERIA_A);
+
+            assertThat(respuesta.imagenUrl()).isNull();
+            assertThat(producto.getImagenId()).isNull();
+            verify(eventos).publishEvent(new ImagenDescartada("perfumerias/1/productos/vieja"));
+        }
+
+        @Test
+        void quitarImagenSinImagenNoEsUnError() {
+            when(productoRepository.findByIdAndPerfumeriaId(50L, PERFUMERIA_A))
+                    .thenReturn(Optional.of(producto(50L, "Sauvage", "dior-sauvage-edp-100ml")));
+
+            ProductoResponseDTO respuesta = productoService.quitarImagen(50L, PERFUMERIA_A);
+
+            assertThat(respuesta.imagenUrl()).isNull();
+            verifyNoInteractions(eventos);
+        }
+
+        private Producto conImagen(Producto producto) {
+            producto.setImagenUrl("https://res.cloudinary.com/vieja.jpg");
+            producto.setImagenId("perfumerias/1/productos/vieja");
+            return producto;
+        }
     }
 
     /**
@@ -317,6 +418,21 @@ class ProductoServiceTest {
                 assertThatThrownBy(() -> productoService.eliminar(50L, PERFUMERIA_B))
                         .isInstanceOf(RecursoNoEncontradoException.class);
                 verify(productoRepository, never()).delete(any(Producto.class));
+                verifyNoInteractions(eventos);
+            }
+
+            @Test
+            void cambiarImagenLanzaNoEncontradoSinSubirNadaACloudinary() {
+                assertThatThrownBy(() -> productoService.cambiarImagen(50L, foto, PERFUMERIA_B))
+                        .isInstanceOf(RecursoNoEncontradoException.class);
+                verifyNoInteractions(imagenService, eventos);
+            }
+
+            @Test
+            void quitarImagenLanzaNoEncontradoYNoDescartaNada() {
+                assertThatThrownBy(() -> productoService.quitarImagen(50L, PERFUMERIA_B))
+                        .isInstanceOf(RecursoNoEncontradoException.class);
+                verifyNoInteractions(imagenService, eventos);
             }
 
             @Test

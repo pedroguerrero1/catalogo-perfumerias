@@ -1,0 +1,29 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  max-width: 52rem;
+  padding-block: var(--espacio-6);
+}
+
+.suave {
+  color: var(--color-texto-suave);
+}
+
+/* Vacío no deja hueco (compensa el gap) y sigue en el árbol de accesibilidad. */
+.exito:empty {
+  margin-top: calc(-1 * var(--espacio-4));
+}
+
+.exito {
+  color: var(--color-texto-suave);
+  font-size: 0.9375rem;
+}
+
+.error {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}

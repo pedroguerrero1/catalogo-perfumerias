@@ -1,3 +1,5 @@
+/* Formularios grandes del panel (producto, configuración): grupos de campos en una o dos columnas. */
+
 .formulario {
   display: flex;
   flex-direction: column;
@@ -28,7 +30,7 @@
     padding: var(--espacio-5);
   }
 
-  /* Nombre y descripción ocupan las dos columnas. */
+  /* Campos que ocupan las dos columnas (nombre, descripciones). */
   .ancho {
     grid-column: 1 / -1;
   }

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useFormularioPanel } from "@/hooks/useFormularioPanel";
 import { aProductoRequest, GENEROS, LARGOS_PRODUCTO, valoresDelProducto } from "@/utils/formularioProducto";
 import CampoSelect from "./CampoSelect";
 import CampoTexto from "./CampoTexto";
-import estilos from "./FormularioProducto.module.css";
+import estilos from "./FormularioPanel.module.css";
 
 function aOpciones(items) {
   return items.map((item) => ({ valor: String(item.id), texto: item.nombre }));
@@ -16,34 +16,10 @@ function aOpciones(items) {
 // y uno general (sin conexión, una marca que ya no existe) va en un aviso al final.
 // Sin validación propia: el backend decide y manda el mensaje (D-035).
 export default function FormularioProducto({ producto, opciones, textoBoton, alGuardar }) {
-  const [valores, setValores] = useState(() => valoresDelProducto(producto));
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState(null);
-
-  const errores = error?.errores ?? {};
-  const errorGeneral = error && Object.keys(errores).length === 0 ? error.message : null;
-
-  function cambiar(campo) {
-    return (evento) => setValores((anteriores) => ({ ...anteriores, [campo]: evento.target.value }));
-  }
-
-  // Props comunes de cada campo: valor, cambio y su error.
-  function campo(nombre) {
-    return { name: nombre, value: valores[nombre], onChange: cambiar(nombre), error: errores[nombre] };
-  }
-
-  async function enviar(evento) {
-    evento.preventDefault();
-    setEnviando(true);
-    setError(null);
-    try {
-      await alGuardar(aProductoRequest(valores));
-    } catch (e) {
-      setError(e);
-    } finally {
-      setEnviando(false);
-    }
-  }
+  const { campo, enviar, enviando, errorGeneral } = useFormularioPanel(
+    () => valoresDelProducto(producto),
+    (valores) => alGuardar(aProductoRequest(valores)),
+  );
 
   return (
     <form onSubmit={enviar} noValidate className={estilos.formulario}>

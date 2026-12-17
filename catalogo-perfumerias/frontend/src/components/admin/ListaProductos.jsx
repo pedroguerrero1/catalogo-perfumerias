@@ -52,7 +52,12 @@ export default function ListaProductos({ pagina, orden, buscar = "" }) {
 
   return (
     <main className={`contenedor ${estilos.pagina}`}>
-      <h1>Productos</h1>
+      <div className={estilos.encabezado}>
+        <h1>Productos</h1>
+        <Link href={`${RUTA_PANTALLA}/nuevo`} className="boton">
+          Nuevo producto
+        </Link>
+      </div>
 
       <div className={estilos.barra}>
         <form role="search" onSubmit={buscarProductos} className={estilos.busqueda}>

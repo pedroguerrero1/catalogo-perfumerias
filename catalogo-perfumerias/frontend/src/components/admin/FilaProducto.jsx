@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useSesion } from "@/context/SesionContext";
 import { cambiarActivo, cambiarPrecio, cambiarStock } from "@/services/productosPanelService";
 import CampoRapido from "./CampoRapido";
@@ -37,7 +38,10 @@ export default function FilaProducto({ producto, alActualizar }) {
   return (
     <tr className={producto.activo ? undefined : estilos.oculto}>
       <td>
-        <span className={estilos.nombre}>{nombreCompleto}</span>
+        {/* El nombre lleva al formulario completo; los cambios rápidos se hacen acá mismo. */}
+        <Link href={`/admin/productos/${producto.id}`} className={estilos.nombre}>
+          {nombreCompleto}
+        </Link>
         <span className={estilos.detalle}>
           {producto.tipoProducto.nombre} · {producto.mililitros} ml · {producto.categoria.nombre}
         </span>

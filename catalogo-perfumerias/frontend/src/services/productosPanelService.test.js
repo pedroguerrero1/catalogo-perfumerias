@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { cambiarActivo, cambiarPrecio, cambiarStock, rutaListadoProductos } from "./productosPanelService";
+import {
+  actualizarProducto,
+  cambiarActivo,
+  cambiarPrecio,
+  cambiarStock,
+  crearProducto,
+  eliminarProducto,
+  rutaListadoProductos,
+} from "./productosPanelService";
 
 describe("productosPanelService", () => {
   it("la ruta del listado pasa la página de la URL (desde 1) a la de la API (desde 0)", () => {
@@ -12,6 +20,21 @@ describe("productosPanelService", () => {
     expect(rutaListadoProductos(1, "NOMBRE", "j'adore & co")).toBe(
       "/api/admin/productos?pagina=0&tamanio=20&orden=NOMBRE&buscar=j%27adore+%26+co",
     );
+  });
+
+  it("crear, editar y eliminar usan POST, PUT y DELETE", async () => {
+    const llamar = vi.fn().mockResolvedValue({});
+    const datos = { nombre: "Sauvage" };
+
+    await crearProducto(llamar, datos);
+    await actualizarProducto(llamar, 4, datos);
+    await eliminarProducto(llamar, 4);
+
+    expect(llamar.mock.calls).toEqual([
+      ["/api/admin/productos", { metodo: "POST", cuerpo: datos }],
+      ["/api/admin/productos/4", { metodo: "PUT", cuerpo: datos }],
+      ["/api/admin/productos/4", { metodo: "DELETE" }],
+    ]);
   });
 
   it("cada cambio rápido hace PATCH a su ruta con un solo dato", async () => {

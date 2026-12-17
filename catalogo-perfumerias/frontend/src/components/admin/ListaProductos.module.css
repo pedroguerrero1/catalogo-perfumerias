@@ -5,6 +5,14 @@
   padding-block: var(--espacio-6);
 }
 
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
 /* Búsqueda y orden: uno debajo del otro en celulares, en una fila en pantallas anchas. */
 .barra {
   display: flex;
@@ -87,9 +95,15 @@
   opacity: 0.55;
 }
 
+/* Enlace al formulario: subrayado solo al pasar, para que la grilla no se vea cargada. */
 .nombre {
   display: block;
   font-weight: 600;
+  text-decoration: none;
+}
+
+.nombre:hover {
+  text-decoration: underline;
 }
 
 .detalle {

@@ -33,6 +33,16 @@ describe("useDatosPanel", () => {
     expect(llamarApiConSesion).toHaveBeenCalledWith("/api/admin/marcas");
   });
 
+  it("con ruta null no pide nada y no está cargando", () => {
+    const llamarApiConSesion = vi.fn();
+    usarSesionCon(llamarApiConSesion);
+
+    const { result } = renderHook(() => useDatosPanel(null));
+
+    expect(result.current).toMatchObject({ datos: null, error: null, cargando: false });
+    expect(llamarApiConSesion).not.toHaveBeenCalled();
+  });
+
   it("si la API falla devuelve el error", async () => {
     const error = new ErrorApi({ status: 500, mensaje: "Ocurrió un error" });
     usarSesionCon(vi.fn().mockRejectedValue(error));

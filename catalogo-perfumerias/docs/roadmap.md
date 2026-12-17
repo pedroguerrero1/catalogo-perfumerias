@@ -99,7 +99,7 @@ Los endpoints del panel ya existen desde las etapas 5 a 7: esta etapa es del fro
 - ✅ 10.3 Categorías: misma lista editable con descripción opcional (`FormularioRecurso`)
 - ✅ 10.4 Productos: listado paginado con orden y cambios rápidos de stock, precio y activo
 - ✅ 10.5 Productos: búsqueda por nombre o marca en el listado del panel (backend + frontend, D-031)
-- ⬜ 10.6 Productos: formulario de crear y editar, y eliminar
+- ✅ 10.6 Productos: formulario de crear y editar (`/admin/productos/nuevo` y `/admin/productos/[id]`), y eliminar
 - ⬜ 10.7 Configuración de la perfumería
 
 ### ⬜ Etapa 11 — Imágenes y WhatsApp

@@ -14,6 +14,24 @@ export function rutaListadoProductos(pagina, orden, buscar = "") {
   return `${RUTA}?${query}`;
 }
 
+// Ruta de un producto, para cargarlo con useDatosPanel en el formulario de edición.
+export function rutaProducto(id) {
+  return `${RUTA}/${id}`;
+}
+
+// Formulario completo (ProductoRequestDTO): crear, editar y eliminar.
+export function crearProducto(llamar, datos) {
+  return llamar(RUTA, { metodo: "POST", cuerpo: datos });
+}
+
+export function actualizarProducto(llamar, id, datos) {
+  return llamar(`${RUTA}/${id}`, { metodo: "PUT", cuerpo: datos });
+}
+
+export function eliminarProducto(llamar, id) {
+  return llamar(`${RUTA}/${id}`, { metodo: "DELETE" });
+}
+
 // Cambios rápidos desde la grilla: cada uno manda un solo dato y devuelve el producto actualizado.
 export function cambiarStock(llamar, id, stock) {
   return llamar(`${RUTA}/${id}/stock`, { metodo: "PATCH", cuerpo: { stock } });

@@ -9,6 +9,8 @@ import { useSesion } from "@/context/SesionContext";
 //   del listado) se siguen mostrando los anteriores, para que la pantalla no parpadee.
 // - error: el ErrorApi de la última llamada, si falló. Un 401 ya lo resuelve la sesión (manda al login).
 // - recargar: vuelve a pedir la misma ruta, ej.: después de crear o eliminar algo.
+// Con ruta null no pide nada (ej.: el formulario de producto nuevo no tiene producto que cargar):
+// los hooks no se pueden llamar de forma condicional, así que el "no pedir" lo resuelve el hook.
 export function useDatosPanel(ruta) {
   const { llamarApiConSesion } = useSesion();
   const [version, setVersion] = useState(0);
@@ -18,6 +20,9 @@ export function useDatosPanel(ruta) {
   const clave = `${version}:${ruta}`;
 
   useEffect(() => {
+    if (ruta === null) {
+      return undefined;
+    }
     // Si la ruta cambia (o el componente se desmonta) antes de que llegue la respuesta,
     // esa respuesta ya no corresponde y se descarta.
     let vigente = true;
@@ -33,7 +38,7 @@ export function useDatosPanel(ruta) {
 
   // Se está cargando mientras el último resultado guardado no es el del pedido actual.
   // Calcularlo así evita un setState dentro del efecto solo para marcar "cargando".
-  const cargando = resultado.clave !== clave;
+  const cargando = ruta !== null && resultado.clave !== clave;
 
   return {
     datos: resultado.datos,

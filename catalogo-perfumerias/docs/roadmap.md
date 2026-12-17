@@ -95,7 +95,7 @@ Consulta con JPA Specifications (D-031). Fuera de esta etapa: botón de WhatsApp
 CRUD de productos, marcas y categorías; stock; configuración de la perfumería.
 Los endpoints del panel ya existen desde las etapas 5 a 7: esta etapa es del frontend. Cada pantalla carga sus datos con `useDatosPanel` (D-035).
 - ✅ 10.1 Base del panel: menú de secciones y hook `useDatosPanel` (D-035)
-- ⬜ 10.2 Marcas y tipos de producto: lista editable compartida y errores por campo
+- ✅ 10.2 Marcas y tipos de producto: lista editable compartida y errores por campo (`CampoTexto`)
 - ⬜ 10.3 Categorías
 - ⬜ 10.4 Productos: listado paginado con orden y cambios rápidos de stock, precio y activo
 - ⬜ 10.5 Productos: formulario de crear y editar, y eliminar

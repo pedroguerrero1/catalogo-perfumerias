@@ -1,0 +1,66 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  max-width: 48rem;
+  padding-block: var(--espacio-6);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4);
+}
+
+.item + .item {
+  border-top: 1px solid var(--color-borde);
+}
+
+/* El formulario de edición ocupa toda la fila. */
+.item > form {
+  flex: 1;
+}
+
+.nombre {
+  overflow-wrap: anywhere;
+}
+
+.acciones {
+  display: flex;
+  gap: var(--espacio-2);
+}
+
+.suave {
+  color: var(--color-texto-suave);
+}
+
+/* Vacío no deja un hueco: compensa el gap del flex. No se usa display: none porque
+   saca la región del árbol de accesibilidad y el lector de pantalla podría no anunciar el aviso. */
+.exito:empty {
+  margin-top: calc(-1 * var(--espacio-4));
+}
+
+.exito {
+  color: var(--color-texto-suave);
+  font-size: 0.9375rem;
+}
+
+.error {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}

@@ -192,7 +192,7 @@ class MarcaControllerTest {
 
     @Test
     void eliminarUnaMarcaConProductosResponde409() throws Exception {
-        willThrow(new ConflictoException("La marca tiene productos: no se puede eliminar (D-009)"))
+        willThrow(new ConflictoException("No se puede eliminar la marca porque tiene productos asignados"))
                 .given(marcaService).eliminar(5L, PERFUMERIA_ID);
 
         mockMvc.perform(delete(URL + "/5").with(UsuarioDePrueba.admin(PERFUMERIA_ID)))

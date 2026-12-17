@@ -338,7 +338,7 @@ CREATE INDEX idx_productos_listado ON productos (perfumeria_id, activo, categori
 ```
 
 ## SQL de pedidos y pagos
-Migración propia en la Etapa 12.
+Es la migración `V3__pedidos_y_pagos.sql` (Etapa 12). Las entidades `Pedido` e `ItemPedido` se mapean en la Etapa 12; las de `pagos` y `credenciales_mercadopago`, en la 13, cuando se usan.
 
 ```sql
 CREATE TABLE credenciales_mercadopago (

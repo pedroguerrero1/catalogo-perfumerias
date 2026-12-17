@@ -160,9 +160,11 @@ PENDIENTE_PAGO ──pago aprobado y stock suficiente──▶ PAGADO ──admi
 
 PAGADO / REQUIERE_REVISION ──reembolso o contracargo──▶ REEMBOLSADO
 REQUIERE_REVISION ──admin resolvió (consiguió el producto)──▶ PAGADO
+CANCELADO ──pago aprobado──▶ REQUIERE_REVISION
 ```
 - Un pago rechazado **no** cambia el estado: el comprador puede reintentar hasta que vence.
 - Un pago aprobado que llega con el pedido `VENCIDO` sigue el mismo camino que si estuviera `PENDIENTE_PAGO`: descuenta stock y queda `PAGADO`, o queda `REQUIERE_REVISION`.
+- Un pago aprobado que llega con el pedido `CANCELADO` (el comprador estaba pagando cuando el admin lo canceló) no descuenta stock y deja el pedido en `REQUIERE_REVISION`: el admin lo canceló a propósito, así que decide si lo entrega o reembolsa.
 - Al pasar a `REEMBOLSADO` no se devuelve stock automáticamente: el producto pudo haberse entregado. El admin lo ajusta a mano.
 
 ### items_pedido
@@ -205,7 +207,8 @@ El estado se traduce desde el `status` de Mercado Pago (`approved` → `APROBADO
    2. Se consulta el pago a la API de Mercado Pago con el token de esa perfumería. Nunca se usan datos del body.
    3. Se busca el pedido por `codigo` (`external_reference`) **y** `perfumeria_id`.
    4. Upsert en `pagos` por `mp_pago_id`.
-   5. Si el pago está `APROBADO`, en una transacción con el pedido bloqueado (`SELECT … FOR UPDATE`) y solo si el pedido está en `PENDIENTE_PAGO` o `VENCIDO`:
+   5. Si el pago está `APROBADO`, en una transacción con el pedido bloqueado (`SELECT … FOR UPDATE`) y solo si el pedido está en `PENDIENTE_PAGO`, `VENCIDO` o `CANCELADO`:
+      - si está `CANCELADO` → `REQUIERE_REVISION` sin descontar stock;
       - si `monto ≠ total` → `REQUIERE_REVISION`;
       - se bloquean los productos del pedido (`SELECT … FOR UPDATE`) y se verifica que alcance el stock de **todos**. Si alguno no alcanza → `REQUIERE_REVISION` sin descontar nada;
       - si alcanza, por cada item: `UPDATE productos SET stock = stock - :cantidad WHERE id = :id AND stock >= :cantidad` (la condición es una segunda barrera contra el stock negativo) → `PAGADO` y `pagado_en`.
@@ -338,7 +341,7 @@ CREATE INDEX idx_productos_listado ON productos (perfumeria_id, activo, categori
 ```
 
 ## SQL de pedidos y pagos
-Migración propia en la Etapa 12.
+Es la migración `V3__pedidos_y_pagos.sql` (Etapa 12). Las entidades `Pedido` e `ItemPedido` se mapean en la Etapa 12; las de `pagos` y `credenciales_mercadopago`, en la 13, cuando se usan.
 
 ```sql
 CREATE TABLE credenciales_mercadopago (

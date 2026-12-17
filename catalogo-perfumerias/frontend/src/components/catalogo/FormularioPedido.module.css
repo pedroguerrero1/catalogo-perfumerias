@@ -1,0 +1,64 @@
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  padding-top: var(--espacio-5);
+  border-top: 1px solid var(--color-borde);
+}
+
+.formulario h2 {
+  font-size: 1.5rem;
+}
+
+.entrega {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.9375rem;
+}
+
+.entrega legend {
+  margin-bottom: var(--espacio-1);
+  font-weight: 500;
+}
+
+.opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: 2.75rem; /* área táctil */
+  cursor: pointer;
+}
+
+.opcion input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-principal);
+}
+
+.errorCampo {
+  color: var(--color-error);
+  font-size: 0.875rem;
+}
+
+.error {
+  padding: var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+/* El botón ocupa todo el ancho en celulares. */
+.formulario > button {
+  width: 100%;
+}
+
+@media (min-width: 48rem) {
+  .formulario > button {
+    align-self: flex-start;
+    width: auto;
+  }
+}

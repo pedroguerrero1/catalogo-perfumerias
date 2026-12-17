@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     // Detalle público: /{perfumeria}/productos/{slug}. Un producto inactivo se trata como inexistente (D-009).
     @EntityGraph(attributePaths = {"marca", "categoria", "tipoProducto"})
     Optional<Producto> findByPerfumeriaIdAndSlugAndActivoTrue(Long perfumeriaId, String slug);
+
+    // Productos de un pedido nuevo (D-013): solo los activos de la perfumería del slug, en una sola consulta.
+    // Un id de otra perfumería o de un producto oculto no vuelve, y el service responde 404.
+    List<Producto> findByIdInAndPerfumeriaIdAndActivoTrue(Collection<Long> ids, Long perfumeriaId);
 
     /**
      * Sitemap (D-034): los productos activos de todas las perfumerías activas, en una sola consulta.

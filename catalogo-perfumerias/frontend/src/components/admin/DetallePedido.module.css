@@ -1,0 +1,105 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  max-width: 44rem;
+  padding-block: var(--espacio-6);
+}
+
+.volver {
+  align-self: flex-start;
+  color: var(--color-texto-suave);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.volver:hover {
+  color: var(--color-texto);
+  text-decoration: underline;
+}
+
+.suave {
+  color: var(--color-texto-suave);
+}
+
+/* Vacío no deja hueco (compensa el gap) y sigue en el árbol de accesibilidad. */
+.exito:empty {
+  margin-top: calc(-1 * var(--espacio-4));
+}
+
+.exito {
+  color: var(--color-texto-suave);
+  font-size: 0.9375rem;
+}
+
+.error {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}
+
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2) var(--espacio-4);
+  font-size: 0.9375rem;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+}
+
+.subtitulo {
+  margin-bottom: var(--espacio-3);
+  font-size: 1.375rem;
+}
+
+/* Etiqueta y valor en dos columnas; en celulares también entran (las etiquetas son cortas). */
+.datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--espacio-2) var(--espacio-4);
+}
+
+.datos dt {
+  color: var(--color-texto-suave);
+}
+
+.datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  padding-block: var(--espacio-3);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.detalle {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--espacio-3);
+  font-size: 1.125rem;
+  font-weight: 600;
+}

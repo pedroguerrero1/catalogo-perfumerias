@@ -12,3 +12,7 @@ jwt:
 # Credenciales inventadas: los tests nunca hablan con Cloudinary (ImagenService se simula).
 cloudinary:
   url: cloudinary://clave-de-prueba:secreto-de-prueba@nube-de-prueba
+
+# Sin tareas @Scheduled (ProgramacionConfig): ninguna cambia datos de catalogo_test en medio de un test.
+programacion:
+  habilitada: false

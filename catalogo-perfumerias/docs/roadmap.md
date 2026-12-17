@@ -112,8 +112,17 @@ Imágenes con Cloudinary subidas a través del backend (D-003); necesita la cuen
 - ✅ 11.5 Frontend: imágenes reales en el catálogo y logo en el encabezado, con transformaciones de Cloudinary, `alt` y carga diferida (D-037)
 - ✅ 11.6 Frontend: subir y quitar la foto del producto y el logo desde el panel (`CampoImagen`, se guarda al elegir el archivo)
 
-### ⬜ Etapa 12 — Carrito y pedidos
+### ✅ Etapa 12 — Carrito y pedidos
 Migración de Flyway con pedidos, items, pagos y credenciales. Botones "Comprar" y "Agregar al carrito" y carrito en el navegador (D-036). Creación de pedidos con precios y stock de la base, vencimiento a los 30 minutos (`@Scheduled`), página pública del pedido. Panel: listado, detalle y cambios de estado. Tests de cálculo de totales, transiciones de estado y aislamiento.
+La migración crea las cuatro tablas, pero las entidades de pagos y credenciales se escriben en la Etapa 13, cuando se usan. Sin Mercado Pago todavía, confirmar el carrito crea el pedido y lleva a su página en `PENDIENTE_PAGO`; la Etapa 13 suma la redirección a Mercado Pago y oculta los botones de compra si la perfumería no lo tiene configurado (D-036).
+- ✅ 12.1 Migración V3 (pedidos, items, pagos y credenciales), entidades `Pedido` e `ItemPedido`, enums, repositorio y test de aislamiento contra MySQL
+- ✅ 12.2 Crear pedido: DTOs, código aleatorio, precios y stock de la base, total, y tests
+- ✅ 12.3 Controller público: crear pedido y consultarlo por código sin datos del comprador, y tests
+- ✅ 12.4 Vencimiento a los 30 minutos con `@Scheduled`, y producto con pedidos → 409 al eliminarlo
+- ✅ 12.5 Panel (backend): listado paginado con filtro por estado, detalle y cambios de estado válidos, y tests
+- ✅ 12.6 Frontend: carrito en el navegador, botones "Comprar" y "Agregar al carrito", y página del carrito
+- ✅ 12.7 Frontend: datos del comprador, creación del pedido y página pública del pedido
+- ✅ 12.8 Frontend: pedidos en el panel (listado, detalle y cambios de estado)
 
 ### ⬜ Etapa 13 — Pagos con Mercado Pago
 Credenciales cifradas por perfumería y su pantalla en el panel. Preferencia de Checkout Pro, webhook con validación de firma, consulta del pago a la API, idempotencia y descuento de stock. Todo probado en modo prueba (sandbox) con usuarios de prueba de Mercado Pago. Tests del webhook: duplicado, monto distinto, sin stock, pago tardío, firma inválida, perfumería equivocada.

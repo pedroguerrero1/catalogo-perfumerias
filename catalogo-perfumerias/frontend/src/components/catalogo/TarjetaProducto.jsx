@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatearPrecio } from "@/utils/formato";
+import BotonesCompra from "./BotonesCompra";
 import FotoProducto from "./FotoProducto";
 import estilos from "./TarjetaProducto.module.css";
 
@@ -28,6 +29,9 @@ export default function TarjetaProducto({ producto, slugPerfumeria }) {
         <p className={estilos.precio}>{formatearPrecio(producto.precio)}</p>
         {/* Sin stock se ve claro y nunca como disponible (spec.md, Stock). */}
         {!producto.disponible && <p className={estilos.sinStock}>Sin stock</p>}
+        <div className={estilos.compra}>
+          <BotonesCompra producto={producto} slugPerfumeria={slugPerfumeria} soloAgregar />
+        </div>
       </div>
     </article>
   );

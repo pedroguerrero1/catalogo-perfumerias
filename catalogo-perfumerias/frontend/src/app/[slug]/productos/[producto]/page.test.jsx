@@ -80,6 +80,16 @@ describe("página de producto", () => {
 
     expect(screen.getByText("Sin stock")).toBeTruthy();
     expect(screen.queryByText("Disponible")).toBeNull();
+    // Sin stock no se puede comprar (spec.md, Stock).
+    expect(screen.queryByRole("link", { name: "Comprar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Agregar al carrito" })).toBeNull();
+  });
+
+  it("disponible muestra Comprar y Agregar al carrito (D-036)", async () => {
+    render(await PaginaProducto(props()));
+
+    expect(screen.getByRole("link", { name: "Comprar" }).getAttribute("href")).toBe("/lumiere/carrito");
+    expect(screen.getByRole("button", { name: "Agregar al carrito" })).toBeTruthy();
   });
 
   it("sin descripción ni notas no muestra esas partes", async () => {

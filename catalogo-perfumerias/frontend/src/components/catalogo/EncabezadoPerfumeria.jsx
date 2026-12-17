@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { logoParaEncabezado } from "@/utils/imagenes";
+import EnlaceCarrito from "./EnlaceCarrito";
 import estilos from "./EncabezadoPerfumeria.module.css";
 
-// Barra superior del catálogo de una perfumería: logo (si tiene), nombre y menú de categorías.
+// Barra superior del catálogo de una perfumería: logo (si tiene), nombre, menú de categorías y carrito.
 // Las categorías son solo las que tienen productos activos.
 //
 // El logo va junto al nombre y no en su lugar: unos logos traen el nombre y otros son solo un símbolo.
@@ -12,21 +13,26 @@ export default function EncabezadoPerfumeria({ perfumeria, categorias = [] }) {
   return (
     <header className={estilos.encabezado}>
       <div className={`contenedor ${estilos.barra}`}>
-        <Link href={`/${perfumeria.slug}`} className={estilos.nombre}>
-          {perfumeria.logoUrl && (
-            // <img> y no next/image: Cloudinary ya lo achica y optimiza (D-037). Arriba de todo: sin carga diferida.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              className={estilos.logo}
-              src={logoParaEncabezado(perfumeria.logoUrl, ALTO_LOGO)}
-              alt=""
-              height={ALTO_LOGO}
-            />
-          )}
-          {perfumeria.nombre}
-        </Link>
+        <div className={estilos.principal}>
+          <Link href={`/${perfumeria.slug}`} className={estilos.nombre}>
+            {perfumeria.logoUrl && (
+              // <img> y no next/image: Cloudinary ya lo achica y optimiza (D-037). Arriba de todo: sin carga diferida.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                className={estilos.logo}
+                src={logoParaEncabezado(perfumeria.logoUrl, ALTO_LOGO)}
+                alt=""
+                height={ALTO_LOGO}
+              />
+            )}
+            {perfumeria.nombre}
+          </Link>
+          <div className={estilos.carrito}>
+            <EnlaceCarrito slugPerfumeria={perfumeria.slug} />
+          </div>
+        </div>
         {categorias.length > 0 && (
-          <nav aria-label="Categorías">
+          <nav aria-label="Categorías" className={estilos.menu}>
             <ul className={estilos.categorias}>
               {categorias.map((categoria) => (
                 <li key={categoria.id}>

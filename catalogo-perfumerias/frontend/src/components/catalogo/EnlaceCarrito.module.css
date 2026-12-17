@@ -1,0 +1,22 @@
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: 2.75rem; /* área táctil */
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: var(--espacio-1);
+  border-radius: 999px;
+  background: var(--color-principal);
+  color: var(--color-principal-texto);
+  font-size: 0.75rem;
+}

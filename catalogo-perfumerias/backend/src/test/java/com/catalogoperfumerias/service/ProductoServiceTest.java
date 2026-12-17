@@ -12,12 +12,14 @@ import com.catalogoperfumerias.entity.Perfumeria;
 import com.catalogoperfumerias.entity.Producto;
 import com.catalogoperfumerias.entity.TipoProducto;
 import com.catalogoperfumerias.exception.ImagenInvalidaException;
+import com.catalogoperfumerias.exception.ConflictoException;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.CategoriaMapper;
 import com.catalogoperfumerias.mapper.MarcaMapper;
 import com.catalogoperfumerias.mapper.ProductoMapper;
 import com.catalogoperfumerias.mapper.TipoProductoMapper;
 import com.catalogoperfumerias.repository.CategoriaRepository;
+import com.catalogoperfumerias.repository.ItemPedidoRepository;
 import com.catalogoperfumerias.repository.MarcaRepository;
 import com.catalogoperfumerias.repository.PerfumeriaRepository;
 import com.catalogoperfumerias.repository.ProductoRepository;
@@ -80,6 +82,9 @@ class ProductoServiceTest {
     private PerfumeriaRepository perfumeriaRepository;
 
     @Mock
+    private ItemPedidoRepository itemPedidoRepository;
+
+    @Mock
     private ImagenService imagenService;
 
     @Mock
@@ -98,7 +103,7 @@ class ProductoServiceTest {
     void setUp() {
         ProductoMapper mapper = new ProductoMapper(new MarcaMapper(), new CategoriaMapper(), new TipoProductoMapper());
         productoService = new ProductoService(productoRepository, marcaRepository, categoriaRepository,
-                tipoProductoRepository, perfumeriaRepository, mapper, imagenService, eventos);
+                tipoProductoRepository, perfumeriaRepository, itemPedidoRepository, mapper, imagenService, eventos);
     }
 
     @Test
@@ -246,6 +251,20 @@ class ProductoServiceTest {
 
         verify(productoRepository).delete(producto);
         verifyNoInteractions(eventos); // no tenía imagen
+    }
+
+    @Test
+    void eliminarUnProductoConPedidosResponde409YNoBorraNada() {
+        Producto producto = producto(50L, "Sauvage", "dior-sauvage-edp-100ml");
+        producto.setImagenId("perfumerias/1/productos/foto");
+        when(productoRepository.findByIdAndPerfumeriaId(50L, PERFUMERIA_A)).thenReturn(Optional.of(producto));
+        when(itemPedidoRepository.existsByProductoId(50L)).thenReturn(true);
+
+        assertThatThrownBy(() -> productoService.eliminar(50L, PERFUMERIA_A))
+                .isInstanceOf(ConflictoException.class)
+                .hasMessageContaining("tiene pedidos");
+        verify(productoRepository, never()).delete(any(Producto.class));
+        verifyNoInteractions(eventos); // la imagen tampoco se descarta
     }
 
     @Test

@@ -9,9 +9,11 @@ import com.catalogoperfumerias.entity.Categoria;
 import com.catalogoperfumerias.entity.Marca;
 import com.catalogoperfumerias.entity.Producto;
 import com.catalogoperfumerias.entity.TipoProducto;
+import com.catalogoperfumerias.exception.ConflictoException;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.ProductoMapper;
 import com.catalogoperfumerias.repository.CategoriaRepository;
+import com.catalogoperfumerias.repository.ItemPedidoRepository;
 import com.catalogoperfumerias.repository.MarcaRepository;
 import com.catalogoperfumerias.repository.PerfumeriaRepository;
 import com.catalogoperfumerias.repository.ProductoRepository;
@@ -45,6 +47,7 @@ public class ProductoService {
     private final CategoriaRepository categoriaRepository;
     private final TipoProductoRepository tipoProductoRepository;
     private final PerfumeriaRepository perfumeriaRepository;
+    private final ItemPedidoRepository itemPedidoRepository;
     private final ProductoMapper productoMapper;
     private final ImagenService imagenService;
     private final ApplicationEventPublisher eventos;
@@ -54,6 +57,7 @@ public class ProductoService {
                            CategoriaRepository categoriaRepository,
                            TipoProductoRepository tipoProductoRepository,
                            PerfumeriaRepository perfumeriaRepository,
+                           ItemPedidoRepository itemPedidoRepository,
                            ProductoMapper productoMapper,
                            ImagenService imagenService,
                            ApplicationEventPublisher eventos) {
@@ -62,6 +66,7 @@ public class ProductoService {
         this.categoriaRepository = categoriaRepository;
         this.tipoProductoRepository = tipoProductoRepository;
         this.perfumeriaRepository = perfumeriaRepository;
+        this.itemPedidoRepository = itemPedidoRepository;
         this.productoMapper = productoMapper;
         this.imagenService = imagenService;
         this.eventos = eventos;
@@ -156,11 +161,15 @@ public class ProductoService {
 
     /**
      * Su imagen también se borra de Cloudinary, después del commit.
-     * "Producto con pedidos → 409" se agrega en la Etapa 12, cuando existan los pedidos (D-009).
+     * Con pedidos → 409 (D-009): los pedidos apuntan al producto, así que se oculta con activo = false.
      */
     @Transactional
     public void eliminar(Long id, Long perfumeriaId) {
         Producto producto = buscar(id, perfumeriaId);
+        if (itemPedidoRepository.existsByProductoId(id)) {
+            throw new ConflictoException(
+                    "No se puede eliminar el producto porque tiene pedidos. Podés ocultarlo del catálogo");
+        }
         productoRepository.delete(producto);
         descartarImagen(producto.getImagenId());
     }

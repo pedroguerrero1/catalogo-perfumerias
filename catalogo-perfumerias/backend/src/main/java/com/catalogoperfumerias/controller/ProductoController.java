@@ -149,6 +149,7 @@ public class ProductoController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "409", description = "Tiene pedidos: no se puede eliminar, se oculta con activo = false (D-009)")
     public void eliminar(@PathVariable Long id, @AuthenticationPrincipal UsuarioActual usuario) {
         productoService.eliminar(id, usuario.perfumeriaId());
     }

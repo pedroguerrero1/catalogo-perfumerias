@@ -1,0 +1,30 @@
+.etiqueta {
+  display: inline-block;
+  padding: 0.125rem var(--espacio-2);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Pagado: hay que entregarlo. Con el color de la perfumería. */
+.PAGADO {
+  border-color: var(--color-principal);
+  background: var(--color-principal);
+  color: var(--color-principal-texto);
+}
+
+/* En revisión: hay que resolverlo con el comprador. */
+.REQUIERE_REVISION {
+  border-color: var(--color-error);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+/* Terminados sin venta: se apagan. */
+.VENCIDO,
+.CANCELADO,
+.REEMBOLSADO {
+  color: var(--color-texto-suave);
+}

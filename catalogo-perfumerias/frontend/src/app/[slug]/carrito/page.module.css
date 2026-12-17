@@ -1,0 +1,7 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  max-width: 48rem;
+  padding-block: var(--espacio-6) var(--espacio-7);
+}

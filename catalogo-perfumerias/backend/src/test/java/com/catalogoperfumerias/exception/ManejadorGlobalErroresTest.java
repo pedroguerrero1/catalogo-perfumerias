@@ -119,6 +119,15 @@ class ManejadorGlobalErroresTest {
     }
 
     @Test
+    void unaReglaEntreCamposResponde400ConElMismoFormatoDeErrores() throws Exception {
+        mockMvc.perform(get("/prueba/datos-invalidos"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Datos inválidos"))
+                .andExpect(jsonPath("$.errores.direccionEntrega").value("La dirección es obligatoria para envíos"));
+    }
+
+    @Test
     void unParametroInvalidoResponde400ConElMismoFormatoDeErrores() throws Exception {
         // Las reglas sobre @RequestParam (como ?tamanio= del listado paginado) salen igual que las del body.
         mockMvc.perform(get("/prueba/parametro").param("cantidad", "0"))
@@ -195,6 +204,11 @@ class ManejadorGlobalErroresTest {
         @GetMapping("/archivo-grande")
         void archivoGrande() {
             throw new MaxUploadSizeExceededException(5 * 1024 * 1024);
+        }
+
+        @GetMapping("/datos-invalidos")
+        void datosInvalidos() {
+            throw new DatosInvalidosException("direccionEntrega", "La dirección es obligatoria para envíos");
         }
 
         @PostMapping("/validacion")

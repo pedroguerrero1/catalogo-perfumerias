@@ -2,6 +2,8 @@ package com.catalogoperfumerias.mapper;
 
 import com.catalogoperfumerias.dto.ItemPedidoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoPublicoResponseDTO;
+import com.catalogoperfumerias.dto.PedidoResponseDTO;
+import com.catalogoperfumerias.dto.PedidoResumenResponseDTO;
 import com.catalogoperfumerias.entity.ItemPedido;
 import com.catalogoperfumerias.entity.Pedido;
 import org.springframework.stereotype.Component;
@@ -20,10 +22,40 @@ public class PedidoMapper {
                 pedido.getCreadoEn(),
                 pedido.getVenceEn(),
                 pedido.getPagadoEn(),
-                pedido.getItems().stream().map(this::aResponse).toList());
+                pedido.getItems().stream().map(this::aItem).toList());
     }
 
-    private ItemPedidoResponseDTO aResponse(ItemPedido item) {
+    /** Una fila del listado del panel. */
+    public PedidoResumenResponseDTO aResumen(Pedido pedido) {
+        return new PedidoResumenResponseDTO(
+                pedido.getId(),
+                pedido.getCodigo(),
+                pedido.getEstado(),
+                pedido.getCompradorNombre(),
+                pedido.getTipoEntrega(),
+                pedido.getTotal(),
+                pedido.getCreadoEn());
+    }
+
+    /** Detalle del panel, con los datos del comprador. */
+    public PedidoResponseDTO aResponse(Pedido pedido) {
+        return new PedidoResponseDTO(
+                pedido.getId(),
+                pedido.getCodigo(),
+                pedido.getEstado(),
+                pedido.getCompradorNombre(),
+                pedido.getCompradorEmail(),
+                pedido.getCompradorTelefono(),
+                pedido.getTipoEntrega(),
+                pedido.getDireccionEntrega(),
+                pedido.getTotal(),
+                pedido.getCreadoEn(),
+                pedido.getVenceEn(),
+                pedido.getPagadoEn(),
+                pedido.getItems().stream().map(this::aItem).toList());
+    }
+
+    private ItemPedidoResponseDTO aItem(ItemPedido item) {
         return new ItemPedidoResponseDTO(
                 item.getProducto().getId(),
                 item.getNombreProducto(),

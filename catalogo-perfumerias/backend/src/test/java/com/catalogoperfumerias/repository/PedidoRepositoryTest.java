@@ -16,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
@@ -88,6 +90,25 @@ class PedidoRepositoryTest {
     void existsByCodigoBuscaEnTodasLasPerfumerias() {
         assertThat(pedidoRepository.existsByCodigo("TESTPEDB01")).isTrue();
         assertThat(pedidoRepository.existsByCodigo("NOEXISTE00")).isFalse();
+    }
+
+    @Test
+    void listadoDelPanelSoloTraeLosDeLaPerfumeriaYFiltraPorEstado() {
+        crearPedido(perfumeriaA, "TESTPAGA01", productoA, EstadoPedido.PAGADO, LocalDateTime.now());
+        em.flush();
+        PageRequest pagina = PageRequest.of(0, 20);
+
+        Page<Pedido> todos = pedidoRepository.findByPerfumeriaId(perfumeriaA.getId(), pagina);
+        Page<Pedido> pagados = pedidoRepository.findByPerfumeriaIdAndEstado(perfumeriaA.getId(), EstadoPedido.PAGADO, pagina);
+
+        assertThat(todos.getContent()).extracting(Pedido::getCodigo).containsExactlyInAnyOrder("TESTPEDA01", "TESTPAGA01");
+        assertThat(pagados.getContent()).extracting(Pedido::getCodigo).containsExactly("TESTPAGA01");
+    }
+
+    @Test
+    void buscarParaActualizarNoEncuentraUnPedidoDeOtraPerfumeria() {
+        assertThat(pedidoRepository.buscarParaActualizar(pedidoA.getId(), perfumeriaA.getId())).isPresent();
+        assertThat(pedidoRepository.buscarParaActualizar(pedidoB.getId(), perfumeriaA.getId())).isEmpty();
     }
 
     @Test

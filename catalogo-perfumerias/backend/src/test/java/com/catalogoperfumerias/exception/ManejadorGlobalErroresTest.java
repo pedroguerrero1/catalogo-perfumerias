@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -76,6 +77,31 @@ class ManejadorGlobalErroresTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.title").value("Error interno"))
                 .andExpect(content().string(not(containsString("NullPointerException"))));
+    }
+
+    @Test
+    void unaImagenInvalidaResponde400ConElMotivo() throws Exception {
+        mockMvc.perform(get("/prueba/imagen-invalida"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Imagen inválida"))
+                .andExpect(jsonPath("$.detail").value("La imagen tiene que ser JPG, PNG o WEBP"));
+    }
+
+    @Test
+    void unaFallaDeCloudinaryResponde502SinExponerLaCausa() throws Exception {
+        mockMvc.perform(get("/prueba/servicio-imagenes"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.title").value("Servicio de imágenes no disponible"))
+                .andExpect(content().string(not(containsString("api_secret_filtrado"))));
+    }
+
+    @Test
+    void unArchivoDemasiadoGrandeResponde413ConElLimite() throws Exception {
+        mockMvc.perform(get("/prueba/archivo-grande"))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("La imagen no puede superar los 5 MB"));
     }
 
     @Test
@@ -153,6 +179,22 @@ class ManejadorGlobalErroresTest {
         @GetMapping("/inesperado")
         void inesperado() {
             throw new NullPointerException("detalle interno");
+        }
+
+        @GetMapping("/imagen-invalida")
+        void imagenInvalida() {
+            throw new ImagenInvalidaException("La imagen tiene que ser JPG, PNG o WEBP");
+        }
+
+        @GetMapping("/servicio-imagenes")
+        void servicioImagenes() {
+            throw new ServicioImagenesException("No se pudo subir la imagen a Cloudinary",
+                    new RuntimeException("Invalid Signature api_secret_filtrado"));
+        }
+
+        @GetMapping("/archivo-grande")
+        void archivoGrande() {
+            throw new MaxUploadSizeExceededException(5 * 1024 * 1024);
         }
 
         @PostMapping("/validacion")

@@ -64,6 +64,11 @@ Formato:
   2. El backend valida tipo (jpg, png, webp) y tamaño (máximo 5 MB) y lo sube con la clave secreta (variable de entorno).
   3. Guarda `imagen_url` e `imagen_id`; si había una imagen anterior, la borra de Cloudinary.
   4. El frontend pide la imagen con transformación en la URL, por ejemplo `c_fill,ar_1:1,w_600,f_auto,q_auto`.
+  - Implementación (Etapa 11): `ImagenService` es lo único que conoce el SDK; `CloudinaryConfig` arma el cliente desde `CLOUDINARY_URL` (obligatoria, como `JWT_SECRETO`) con URLs https.
+  - El formato se valida por los primeros bytes del archivo (JPG, PNG o WEBP), no por el Content-Type ni la extensión, que los elige quien sube. Cloudinary vuelve a filtrar con `allowed_formats`.
+  - El límite de 5 MB lo aplica Spring (`spring.servlet.multipart.max-file-size`): el archivo se rechaza con 413 antes del controller. Formato inválido o archivo vacío → 400; Cloudinary caído o mal configurado → 502, con la causa solo en el log.
+  - Cada perfumería tiene su carpeta: `perfumerias/{id}/productos` y `perfumerias/{id}/logo`.
+  - Si borrar la imagen anterior falla, se loguea y la operación sigue: la base ya quedó bien, y una imagen huérfana en Cloudinary no rompe nada.
 - **Por qué**: las transformaciones por URL resuelven la proporción uniforme y la optimización sin código propio. Subir a través del backend mantiene la clave secreta en el servidor. La subida directa desde el navegador con firma queda para más adelante.
 
 ## D-004 — Cómo se identifica la perfumería en el catálogo público

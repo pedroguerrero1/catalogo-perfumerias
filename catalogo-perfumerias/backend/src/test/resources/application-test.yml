@@ -8,3 +8,7 @@ spring:
 # Clave fija solo para tests: no firma tokens de ningún ambiente real.
 jwt:
   secreto: dGVzdHMtY2F0YWxvZ28tcGVyZnVtZXJpYXMtY2xhdmUtMzJieXRlcw==
+
+# Credenciales inventadas: los tests nunca hablan con Cloudinary (ImagenService se simula).
+cloudinary:
+  url: cloudinary://clave-de-prueba:secreto-de-prueba@nube-de-prueba

@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -94,6 +95,19 @@ public class PedidoService {
         pedido.setTotal(calcularTotal(pedido.getItems()));
 
         return pedidoMapper.aPublico(pedidoRepository.save(pedido));
+    }
+
+    /**
+     * Página pública del pedido. El código se busca dentro de la perfumería del slug: un código real
+     * con el slug de otra perfumería da el mismo 404 que uno inexistente.
+     * Se acepta en minúsculas: el comprador puede tipearlo a mano desde el mensaje de WhatsApp.
+     */
+    @Transactional(readOnly = true)
+    public PedidoPublicoResponseDTO obtenerPublico(String slugPerfumeria, String codigo) {
+        Long perfumeriaId = perfumeriaService.obtenerIdPublico(slugPerfumeria);
+        return pedidoRepository.findByCodigoAndPerfumeriaId(codigo.strip().toUpperCase(Locale.ROOT), perfumeriaId)
+                .map(pedidoMapper::aPublico)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado: " + codigo));
     }
 
     private static void validarEntrega(PedidoRequestDTO request) {

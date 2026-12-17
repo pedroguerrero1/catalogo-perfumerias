@@ -237,6 +237,28 @@ class PedidoServiceTest {
             verify(pedidoRepository, times(2)).existsByCodigo(any());
         }
 
+        @Test
+        void obtenerPublicoBuscaElCodigoEnLaPerfumeriaDelSlugYAceptaMinusculas() {
+            Pedido pedido = new Pedido();
+            pedido.setCodigo("K7MQ4XHT2P");
+            pedido.setEstado(EstadoPedido.PAGADO);
+            when(pedidoRepository.findByCodigoAndPerfumeriaId("K7MQ4XHT2P", PERFUMERIA_A)).thenReturn(Optional.of(pedido));
+
+            PedidoPublicoResponseDTO resultado = pedidoService.obtenerPublico("lumiere", " k7mq4xht2p ");
+
+            assertThat(resultado.codigo()).isEqualTo("K7MQ4XHT2P");
+            assertThat(resultado.estado()).isEqualTo(EstadoPedido.PAGADO);
+        }
+
+        @Test
+        void obtenerPublicoConCodigoDeOtraPerfumeriaResponde404() {
+            // El repositorio busca por código Y perfumería: el pedido de otra perfumería no vuelve.
+            when(pedidoRepository.findByCodigoAndPerfumeriaId("CODIGODEB1", PERFUMERIA_A)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> pedidoService.obtenerPublico("lumiere", "CODIGODEB1"))
+                    .isInstanceOf(RecursoNoEncontradoException.class);
+        }
+
         private Pedido capturarPedidoGuardado() {
             ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
             verify(pedidoRepository).save(captor.capture());

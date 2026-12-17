@@ -1,7 +1,7 @@
 # Roadmap
 
 Estado: ⬜ pendiente · 🟡 en curso · ✅ terminado
-Etapa actual: **12**
+Etapa actual: **13**
 
 ## Fase de diseño (en el chat, sin código)
 
@@ -124,8 +124,20 @@ La migración crea las cuatro tablas, pero las entidades de pagos y credenciales
 - ✅ 12.7 Frontend: datos del comprador, creación del pedido y página pública del pedido
 - ✅ 12.8 Frontend: pedidos en el panel (listado, detalle y cambios de estado)
 
-### ⬜ Etapa 13 — Pagos con Mercado Pago
+### 🟡 Etapa 13 — Pagos con Mercado Pago
 Credenciales cifradas por perfumería y su pantalla en el panel. Preferencia de Checkout Pro, webhook con validación de firma, consulta del pago a la API, idempotencia y descuento de stock. Todo probado en modo prueba (sandbox) con usuarios de prueba de Mercado Pago. Tests del webhook: duplicado, monto distinto, sin stock, pago tardío, firma inválida, perfumería equivocada.
+El flujo ya está definido en modelo-datos.md ("Flujo del pago y descuento de stock") y en D-016 a D-018; las tablas existen desde la V3. Integración en D-038: el SDK queda detrás de una clase propia con el token de la perfumería en cada llamada (nunca la configuración global), la preferencia se crea en un endpoint aparte y el webhook responde 401, 200 o 5xx según si reintentar sirve. Los tests no necesitan la clave de cifrado real: usan un valor fijo de application-test.yml, como JWT_SECRETO.
+Sin túnel: acá se prueban la preferencia y el pago en modo prueba, y el webhook con tests. El webhook real se prueba en la Etapa 15, con el backend deployado.
+- ⬜ 13.1 Cifrado AES-GCM de las credenciales (clave por variable de entorno), entidad `CredencialesMercadoPago`, repositorio y tests
+- ⬜ 13.2 Credenciales en el panel (backend): guardar y consultar sin devolver nunca los valores (solo configurado, modo y activo), `pagosHabilitados` en la perfumería pública, y tests de aislamiento
+- ⬜ 13.3 Frontend: pantalla de Mercado Pago en el panel, y catálogo sin botones de compra si la perfumería no tiene pagos habilitados (D-036)
+- ⬜ 13.4 SDK de Mercado Pago (D-012) detrás de una clase propia; preferencia de Checkout Pro (`external_reference`, vencimiento, sin efectivo, URLs de retorno y del webhook) y endpoint público para pagar un pedido pendiente, con tests
+- ⬜ 13.5 Frontend: confirmar el carrito lleva a Mercado Pago, y "Pagar" en la página del pedido mientras está pendiente
+- ⬜ 13.6 Webhook: entidad `Pago`, validación de la firma (`x-signature`) con el secreto de la perfumería, y tests de firma válida, inválida y ausente
+- ⬜ 13.7 Webhook: consulta del pago a la API, upsert por `mp_pago_id`, transición con el pedido y los productos bloqueados, descuento de stock, reembolso y contracargo, y tests (duplicado, monto distinto, sin stock, pago tardío, pedido cancelado, perfumería equivocada)
+- ⬜ 13.8 Test contra MySQL: el mismo pago aprobado procesado dos veces a la vez descuenta el stock una sola vez
+- ⬜ 13.9 Pagos en el detalle del pedido del panel (backend y frontend)
+- ⬜ 13.10 Prueba manual en modo prueba con usuarios de prueba de Mercado Pago, y guía en docs/mercadopago-pruebas.md
 
 ### ⬜ Etapa 14 — Docker
 Backend + MySQL con docker compose (si se confirma que aporta valor).

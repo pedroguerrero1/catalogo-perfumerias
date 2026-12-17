@@ -494,3 +494,21 @@ Formato:
   - Open Graph: 1200 × 630 en JPG con `c_pad` sobre blanco, el tamaño que muestran WhatsApp y las redes; algunos de esos servicios no leen WEBP ni AVIF.
   - La regla de lint `@next/next/no-img-element` se desactiva línea por línea, con el motivo, solo en esos dos `<img>`.
 - **Por qué**: Cloudinary ya resuelve recorte, tamaño, formato y CDN desde la URL; pasar además por el optimizador de Next sería hacerlo dos veces. Un `srcSet` explícito se lee y se prueba sin configuración.
+
+## D-038 — Integración con Mercado Pago: token por llamada, preferencia aparte y respuestas del webhook
+- **Estado**: decidida (Etapa 13)
+- **Contexto**: D-016 a D-018 definen qué hace el pago; faltaba decidir cómo se integra el SDK con varias perfumerías, en qué momento se crea la preferencia, qué responde el webhook en cada caso y cómo se prueba sin URL pública.
+- **Alternativas**:
+  1. *Token*: configurarlo en el SDK de forma global (`MercadoPagoConfig.setAccessToken`) antes de cada llamada, o pasarlo en cada llamada con `MPRequestOptions`. La global es estática: dos pedidos de perfumerías distintas al mismo tiempo pueden pisarse y cobrar o consultar con la cuenta equivocada.
+  2. *Preferencia*: crearla al crear el pedido, en el mismo request, o en un endpoint aparte. En el mismo request, si Mercado Pago falla, el pedido se crea sin forma de pagarlo, o se pierde si se deshace la transacción; además, la conexión a la base queda tomada mientras se espera a Mercado Pago.
+  3. *Webhook real en desarrollo*: un túnel (cloudflared o ngrok) para recibir notificaciones en local, o cubrir el webhook con tests y probarlo de verdad con el backend deployado.
+- **Decisión**:
+  - El SDK queda detrás de una clase propia y el token de la perfumería se pasa en cada llamada. Nunca se usa la configuración global del SDK. Los services se prueban con Mockito y ningún test llama a Mercado Pago.
+  - La preferencia se crea en un endpoint aparte, `POST /api/publico/{slug}/pedidos/{codigo}/pago`, que devuelve la URL de Checkout Pro. Solo para pedidos `PENDIENTE_PAGO`; si el pedido ya tiene preferencia, se reutiliza. El frontend crea el pedido, pide el pago y redirige; si falla, el pedido sigue en pie y se puede pagar desde su página.
+  - Respuestas del webhook:
+    - firma inválida o ausente → 401, no se procesa;
+    - pedido que no existe en esa perfumería, o perfumería sin credenciales → 200 sin procesar y un registro en el log: reintentar no lo va a arreglar;
+    - error al consultar el pago a Mercado Pago → 5xx, para que Mercado Pago reintente.
+  - Variables de entorno nuevas: la clave de cifrado de las credenciales (D-018), la URL pública del backend (`notification_url`) y la URL del sitio (URLs de retorno). Los tests usan valores fijos de application-test.yml.
+  - Sin túnel: en la Etapa 13 se prueban la preferencia y el pago en modo prueba, y el webhook con tests. El webhook real se prueba en la Etapa 15, con el backend deployado.
+- **Por qué**: con varias perfumerías, el token global es un error de concurrencia esperando a pasar, y uno grave: plata en la cuenta equivocada. Separar la preferencia deja el pedido a salvo de una falla de Mercado Pago y no bloquea la base durante una llamada externa. Responder 200 cuando reintentar no sirve evita que Mercado Pago insista días, y responder 5xx cuando sí sirve aprovecha sus reintentos. El túnel sería una herramienta más para algo que el deploy resuelve dos etapas después.

@@ -1,0 +1,60 @@
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+}
+
+.fila {
+  display: flex;
+  gap: var(--espacio-1);
+}
+
+.entrada {
+  width: 7rem;
+  min-height: 2.75rem;
+  padding: var(--espacio-1) var(--espacio-2);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  font-variant-numeric: tabular-nums;
+}
+
+.entrada:focus-visible {
+  border-color: var(--color-principal);
+}
+
+.entrada[aria-invalid] {
+  border-color: var(--color-error);
+}
+
+.guardar {
+  min-height: 2.75rem;
+  padding-inline: var(--espacio-3);
+  border: 1px solid var(--color-principal);
+  border-radius: var(--radio);
+  background: var(--color-principal);
+  color: var(--color-principal-texto);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.guardar:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.guardado {
+  color: var(--color-texto-suave);
+  font-size: 0.8125rem;
+}
+
+/* Vacío no deja hueco (compensa el gap) y sigue en el árbol de accesibilidad, a diferencia de display: none. */
+.guardado:empty {
+  margin-top: calc(-1 * var(--espacio-1));
+}
+
+.error {
+  max-width: 14rem;
+  color: var(--color-error);
+  font-size: 0.8125rem;
+}

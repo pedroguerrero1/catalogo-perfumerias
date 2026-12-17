@@ -97,9 +97,10 @@ Los endpoints del panel ya existen desde las etapas 5 a 7: esta etapa es del fro
 - ✅ 10.1 Base del panel: menú de secciones y hook `useDatosPanel` (D-035)
 - ✅ 10.2 Marcas y tipos de producto: lista editable compartida y errores por campo (`CampoTexto`)
 - ✅ 10.3 Categorías: misma lista editable con descripción opcional (`FormularioRecurso`)
-- ⬜ 10.4 Productos: listado paginado con orden y cambios rápidos de stock, precio y activo
-- ⬜ 10.5 Productos: formulario de crear y editar, y eliminar
-- ⬜ 10.6 Configuración de la perfumería
+- ✅ 10.4 Productos: listado paginado con orden y cambios rápidos de stock, precio y activo
+- ⬜ 10.5 Productos: búsqueda por nombre o marca en el listado del panel (backend + frontend)
+- ⬜ 10.6 Productos: formulario de crear y editar, y eliminar
+- ⬜ 10.7 Configuración de la perfumería
 
 ### ⬜ Etapa 11 — Imágenes y WhatsApp
 Servicio de imágenes, botón de WhatsApp configurable.

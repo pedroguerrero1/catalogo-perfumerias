@@ -64,15 +64,22 @@ describe("TarjetaProducto", () => {
   });
 
   it("un producto sin stock lo dice claramente", () => {
-    render(<TarjetaProducto producto={producto({ disponible: false })} slugPerfumeria="lumiere" />);
+    render(<TarjetaProducto producto={producto({ disponible: false })} slugPerfumeria="lumiere" pagosHabilitados />);
 
     expect(screen.getByText("Sin stock")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Agregar al carrito" })).toBeNull();
   });
 
   it("un producto disponible se puede agregar al carrito desde la grilla", () => {
-    render(<TarjetaProducto producto={producto()} slugPerfumeria="lumiere" />);
+    render(<TarjetaProducto producto={producto()} slugPerfumeria="lumiere" pagosHabilitados />);
 
     expect(screen.getByRole("button", { name: "Agregar al carrito" })).toBeTruthy();
+  });
+
+  it("sin pagos habilitados muestra el producto y el precio, sin botón de compra", () => {
+    render(<TarjetaProducto producto={producto()} slugPerfumeria="lumiere" pagosHabilitados={false} />);
+
+    expect(screen.getByText("Sauvage")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Agregar al carrito" })).toBeNull();
   });
 });

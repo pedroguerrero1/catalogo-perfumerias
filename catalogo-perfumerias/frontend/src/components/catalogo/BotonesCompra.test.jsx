@@ -26,7 +26,7 @@ describe("BotonesCompra", () => {
   afterEach(() => localStorage.clear());
 
   it("Comprar es un enlace al carrito que agrega el producto al tocarlo", () => {
-    render(<BotonesCompra producto={producto()} slugPerfumeria="lumiere" />);
+    render(<BotonesCompra producto={producto()} slugPerfumeria="lumiere" pagosHabilitados />);
     const comprar = screen.getByRole("link", { name: "Comprar" });
 
     fireEvent.click(comprar);
@@ -36,7 +36,7 @@ describe("BotonesCompra", () => {
   });
 
   it("Agregar al carrito lo agrega, avisa y deja seguir mirando", () => {
-    render(<BotonesCompra producto={producto()} slugPerfumeria="lumiere" />);
+    render(<BotonesCompra producto={producto()} slugPerfumeria="lumiere" pagosHabilitados />);
 
     fireEvent.click(screen.getByRole("button", { name: "Agregar al carrito" }));
 
@@ -46,14 +46,28 @@ describe("BotonesCompra", () => {
   });
 
   it("en la tarjeta solo muestra Agregar al carrito", () => {
-    render(<BotonesCompra producto={producto()} slugPerfumeria="lumiere" soloAgregar />);
+    render(<BotonesCompra producto={producto()} slugPerfumeria="lumiere" pagosHabilitados soloAgregar />);
 
     expect(screen.queryByRole("link", { name: "Comprar" })).toBeNull();
     expect(screen.getByRole("button", { name: "Agregar al carrito" })).toBeTruthy();
   });
 
+  it("sin pagos habilitados en la perfumería no muestra botones: el catálogo es una vitrina (D-036)", () => {
+    const { container } = render(
+      <BotonesCompra producto={producto()} slugPerfumeria="lumiere" pagosHabilitados={false} />,
+    );
+
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("si la página no dice si hay pagos habilitados, no vende", () => {
+    const { container } = render(<BotonesCompra producto={producto()} slugPerfumeria="lumiere" />);
+
+    expect(container.innerHTML).toBe("");
+  });
+
   it("un producto sin stock no muestra botones de compra", () => {
-    const { container } = render(<BotonesCompra producto={producto({ disponible: false })} slugPerfumeria="lumiere" />);
+    const { container } = render(<BotonesCompra producto={producto({ disponible: false })} slugPerfumeria="lumiere" pagosHabilitados />);
 
     expect(container.innerHTML).toBe("");
   });

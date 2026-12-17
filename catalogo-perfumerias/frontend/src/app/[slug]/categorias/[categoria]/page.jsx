@@ -54,7 +54,13 @@ export default async function PaginaCategoria({ params, searchParams }) {
         <h1>{categoria.nombre}</h1>
         {categoria.descripcion && <p className={estilos.descripcion}>{categoria.descripcion}</p>}
       </section>
-      <SeccionProductos slug={slug} ruta={ruta} catalogo={catalogo} mostrarFiltroCategoria={false} />
+      <SeccionProductos
+        slug={slug}
+        ruta={ruta}
+        catalogo={catalogo}
+        pagosHabilitados={perfumeria.pagosHabilitados}
+        mostrarFiltroCategoria={false}
+      />
     </main>
   );
 }

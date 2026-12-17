@@ -6,7 +6,8 @@ import estilos from "./SeccionProductos.module.css";
 
 // Listado de productos con su cantidad, filtros, grilla y paginación. Lo usan el inicio y la página
 // de categoría; los datos los trae cargarCatalogo. ruta es la URL de la página (formulario y paginación).
-export default function SeccionProductos({ slug, ruta, catalogo, mostrarFiltroCategoria = true }) {
+// pagosHabilitados: el de la perfumería, para los botones de compra de la grilla (D-036).
+export default function SeccionProductos({ slug, ruta, catalogo, pagosHabilitados, mostrarFiltroCategoria = true }) {
   const { pagina, filtros, resultado, marcas, categorias } = catalogo;
   return (
     <section className="contenedor" aria-labelledby="titulo-productos">
@@ -24,6 +25,7 @@ export default function SeccionProductos({ slug, ruta, catalogo, mostrarFiltroCa
       <GrillaProductos
         productos={resultado.contenido}
         slugPerfumeria={slug}
+        pagosHabilitados={pagosHabilitados}
         mensajeVacio={tieneFiltros(filtros) ? "No encontramos productos con esa búsqueda o esos filtros." : undefined}
       />
       <Paginacion pagina={pagina} totalPaginas={resultado.totalPaginas} ruta={ruta} parametros={filtros} />

@@ -28,6 +28,18 @@ describe("EncabezadoPerfumeria", () => {
     expect(screen.getByRole("link", { name: "Perfumería Lumière" })).toBeTruthy();
   });
 
+  it("con pagos habilitados muestra el enlace al carrito", () => {
+    render(<EncabezadoPerfumeria perfumeria={{ ...LUMIERE, pagosHabilitados: true }} />);
+
+    expect(screen.getByRole("link", { name: /carrito/i }).getAttribute("href")).toBe("/lumiere/carrito");
+  });
+
+  it("sin pagos habilitados no muestra el carrito: el catálogo es una vitrina (D-036)", () => {
+    render(<EncabezadoPerfumeria perfumeria={LUMIERE} />);
+
+    expect(screen.queryByRole("link", { name: /carrito/i })).toBeNull();
+  });
+
   it("muestra las categorías con enlace a su página", () => {
     render(<EncabezadoPerfumeria perfumeria={LUMIERE} categorias={[{ id: 1, nombre: "Decants", slug: "decants" }]} />);
 

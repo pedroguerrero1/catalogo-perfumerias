@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-const LUMIERE = { slug: "lumiere", nombre: "Perfumería Lumière", logoUrl: null };
+const LUMIERE = { slug: "lumiere", nombre: "Perfumería Lumière", logoUrl: null, pagosHabilitados: true };
 const SAUVAGE = {
   id: 1,
   nombre: "Sauvage",
@@ -90,6 +90,16 @@ describe("página de producto", () => {
 
     expect(screen.getByRole("link", { name: "Comprar" }).getAttribute("href")).toBe("/lumiere/carrito");
     expect(screen.getByRole("button", { name: "Agregar al carrito" })).toBeTruthy();
+  });
+
+  it("sin pagos habilitados muestra el producto sin botones de compra (D-036)", async () => {
+    vi.mocked(obtenerPerfumeriaPublica).mockResolvedValue({ ...LUMIERE, pagosHabilitados: false });
+
+    render(await PaginaProducto(props()));
+
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Comprar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Agregar al carrito" })).toBeNull();
   });
 
   it("sin descripción ni notas no muestra esas partes", async () => {

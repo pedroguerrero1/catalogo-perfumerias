@@ -26,6 +26,7 @@ describe("MenuPanel", () => {
       "/admin/marcas",
       "/admin/categorias",
       "/admin/tipos-producto",
+      "/admin/mercadopago",
       "/admin/configuracion",
     ]);
   });

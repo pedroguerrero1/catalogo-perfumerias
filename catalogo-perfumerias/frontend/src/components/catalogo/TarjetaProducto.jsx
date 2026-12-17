@@ -9,7 +9,7 @@ import estilos from "./TarjetaProducto.module.css";
 // La foto es cuadrada aunque la original no lo sea (D-003). sizes sigue a la grilla: 2 columnas en celulares,
 // 3 desde 48rem y 4 desde 64rem, con un tope de 72rem de ancho (cada tarjeta mide como mucho 18rem).
 const SIZES = "(min-width: 64rem) 18rem, (min-width: 48rem) 33vw, 50vw";
-export default function TarjetaProducto({ producto, slugPerfumeria }) {
+export default function TarjetaProducto({ producto, slugPerfumeria, pagosHabilitados }) {
   return (
     <article className={estilos.tarjeta}>
       <div className={estilos.imagen}>
@@ -30,7 +30,12 @@ export default function TarjetaProducto({ producto, slugPerfumeria }) {
         {/* Sin stock se ve claro y nunca como disponible (spec.md, Stock). */}
         {!producto.disponible && <p className={estilos.sinStock}>Sin stock</p>}
         <div className={estilos.compra}>
-          <BotonesCompra producto={producto} slugPerfumeria={slugPerfumeria} soloAgregar />
+          <BotonesCompra
+            producto={producto}
+            slugPerfumeria={slugPerfumeria}
+            pagosHabilitados={pagosHabilitados}
+            soloAgregar
+          />
         </div>
       </div>
     </article>

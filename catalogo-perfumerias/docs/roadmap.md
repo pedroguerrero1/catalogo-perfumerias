@@ -130,7 +130,7 @@ El flujo ya está definido en modelo-datos.md ("Flujo del pago y descuento de st
 Sin túnel: acá se prueban la preferencia y el pago en modo prueba, y el webhook con tests. El webhook real se prueba en la Etapa 15, con el backend deployado.
 - ✅ 13.1 Cifrado AES-GCM de las credenciales (clave en `CREDENCIALES_CLAVE`), entidad `CredencialesMercadoPago`, repositorio y tests
 - ✅ 13.2 Credenciales en el panel (backend, `/api/admin/mercadopago`): guardar y consultar sin devolver nunca los valores (solo configurado, modo y activo), `pagosHabilitados` en la perfumería pública, y tests de aislamiento
-- ⬜ 13.3 Frontend: pantalla de Mercado Pago en el panel, y catálogo sin botones de compra si la perfumería no tiene pagos habilitados (D-036)
+- ✅ 13.3 Frontend: pantalla de Mercado Pago en el panel (`/admin/mercadopago`), y catálogo sin botones de compra ni carrito si la perfumería no tiene pagos habilitados (D-036)
 - ⬜ 13.4 SDK de Mercado Pago (D-012) detrás de una clase propia; preferencia de Checkout Pro (`external_reference`, vencimiento, sin efectivo, URLs de retorno y del webhook) y endpoint público para pagar un pedido pendiente, con tests
 - ⬜ 13.5 Frontend: confirmar el carrito lleva a Mercado Pago, y "Pagar" en la página del pedido mientras está pendiente
 - ⬜ 13.6 Webhook: entidad `Pago`, validación de la firma (`x-signature`) con el secreto de la perfumería, y tests de firma válida, inválida y ausente

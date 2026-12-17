@@ -110,7 +110,7 @@ export default async function PaginaProducto({ params }) {
           <p className={producto.disponible ? estilos.disponible : estilos.sinStock}>
             {producto.disponible ? "Disponible" : "Sin stock"}
           </p>
-          <BotonesCompra producto={producto} slugPerfumeria={slug} />
+          <BotonesCompra producto={producto} slugPerfumeria={slug} pagosHabilitados={perfumeria.pagosHabilitados} />
 
           {producto.descripcion && <p className={estilos.descripcion}>{producto.descripcion}</p>}
 

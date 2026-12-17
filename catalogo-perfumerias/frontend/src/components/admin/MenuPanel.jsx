@@ -12,6 +12,7 @@ const SECCIONES = [
   { href: "/admin/marcas", texto: "Marcas" },
   { href: "/admin/categorias", texto: "Categorías" },
   { href: "/admin/tipos-producto", texto: "Tipos de producto" },
+  { href: "/admin/mercadopago", texto: "Mercado Pago" },
   { href: "/admin/configuracion", texto: "Configuración" },
 ];
 

@@ -37,7 +37,12 @@ export default async function InicioPerfumeria({ params, searchParams }) {
         <h1>{perfumeria.nombre}</h1>
         {perfumeria.descripcion && <p className={estilos.descripcion}>{perfumeria.descripcion}</p>}
       </section>
-      <SeccionProductos slug={slug} ruta={`/${slug}`} catalogo={catalogo} />
+      <SeccionProductos
+        slug={slug}
+        ruta={`/${slug}`}
+        catalogo={catalogo}
+        pagosHabilitados={perfumeria.pagosHabilitados}
+      />
     </main>
   );
 }

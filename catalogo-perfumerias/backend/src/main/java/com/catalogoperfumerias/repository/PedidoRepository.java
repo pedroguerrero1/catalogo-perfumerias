@@ -57,6 +57,17 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
               AND p.venceEn <= :ahora""")
     int vencerPendientes(LocalDateTime ahora);
 
+    /**
+     * Guarda la preferencia de Checkout Pro del pedido (D-038), solo si todavía no tiene una: si dos pestañas
+     * pagan el mismo pedido a la vez, queda la primera y la segunda no la pisa.
+     * Un UPDATE directo: no hace falta cargar el pedido para cambiar una columna.
+     *
+     * @return 1 si la guardó, 0 si el pedido ya tenía una
+     */
+    @Modifying
+    @Query("UPDATE Pedido p SET p.mpPreferenciaId = :preferenciaId WHERE p.id = :id AND p.mpPreferenciaId IS NULL")
+    int guardarPreferencia(Long id, String preferenciaId);
+
     // Para que el generador descarte un código que ya existe (cualquier perfumería: la columna es UNIQUE global).
     boolean existsByCodigo(String codigo);
 }

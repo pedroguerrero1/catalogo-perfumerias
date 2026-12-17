@@ -45,6 +45,7 @@ public class PedidoService {
     private final PedidoRepository pedidoRepository;
     private final PedidoMapper pedidoMapper;
     private final GeneradorCodigoPedido generadorCodigo;
+    private final CredencialesMercadoPagoService credencialesService;
     private final Clock reloj;
 
     public PedidoService(PerfumeriaService perfumeriaService,
@@ -53,6 +54,7 @@ public class PedidoService {
                          PedidoRepository pedidoRepository,
                          PedidoMapper pedidoMapper,
                          GeneradorCodigoPedido generadorCodigo,
+                         CredencialesMercadoPagoService credencialesService,
                          Clock reloj) {
         this.perfumeriaService = perfumeriaService;
         this.perfumeriaRepository = perfumeriaRepository;
@@ -60,6 +62,7 @@ public class PedidoService {
         this.pedidoRepository = pedidoRepository;
         this.pedidoMapper = pedidoMapper;
         this.generadorCodigo = generadorCodigo;
+        this.credencialesService = credencialesService;
         this.reloj = reloj;
     }
 
@@ -68,12 +71,17 @@ public class PedidoService {
      *
      * @throws RecursoNoEncontradoException perfumería inexistente o inactiva, o un producto que no está
      *                                      activo en esa perfumería (incluye los de otra perfumería, D-013)
-     * @throws ConflictoException           un producto no tiene stock suficiente
+     * @throws ConflictoException           la perfumería no vende online (D-036), o un producto no tiene stock suficiente
      * @throws DatosInvalidosException      envío sin dirección, o un producto repetido
      */
     @Transactional
     public PedidoPublicoResponseDTO crear(String slugPerfumeria, PedidoRequestDTO request) {
         Long perfumeriaId = perfumeriaService.obtenerIdPublico(slugPerfumeria);
+        // El catálogo ya oculta los botones de compra, pero el frontend no es la barrera (CLAUDE.md):
+        // sin Mercado Pago activo, un pedido nunca se podría pagar.
+        if (!credencialesService.pagosHabilitados(perfumeriaId)) {
+            throw new ConflictoException("Esta perfumería no tiene compras online habilitadas");
+        }
         validarEntrega(request);
         Map<Long, Producto> productos = buscarProductos(request.items(), perfumeriaId);
 

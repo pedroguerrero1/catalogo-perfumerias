@@ -131,7 +131,7 @@ Sin túnel: acá se prueban la preferencia y el pago en modo prueba, y el webhoo
 - ✅ 13.1 Cifrado AES-GCM de las credenciales (clave en `CREDENCIALES_CLAVE`), entidad `CredencialesMercadoPago`, repositorio y tests
 - ✅ 13.2 Credenciales en el panel (backend, `/api/admin/mercadopago`): guardar y consultar sin devolver nunca los valores (solo configurado, modo y activo), `pagosHabilitados` en la perfumería pública, y tests de aislamiento
 - ✅ 13.3 Frontend: pantalla de Mercado Pago en el panel (`/admin/mercadopago`), y catálogo sin botones de compra ni carrito si la perfumería no tiene pagos habilitados (D-036)
-- ⬜ 13.4 SDK de Mercado Pago (D-012) detrás de una clase propia; preferencia de Checkout Pro (`external_reference`, vencimiento, sin efectivo, URLs de retorno y del webhook) y endpoint público para pagar un pedido pendiente, con tests
+- ✅ 13.4 SDK de Mercado Pago 3.7.0 (D-012) detrás de una clase propia; preferencia de Checkout Pro (`external_reference`, vencimiento, sin efectivo, URLs de retorno y del webhook) y endpoint público para pagar un pedido pendiente, con tests
 - ⬜ 13.5 Frontend: confirmar el carrito lleva a Mercado Pago, y "Pagar" en la página del pedido mientras está pendiente
 - ⬜ 13.6 Webhook: entidad `Pago`, validación de la firma (`x-signature`) con el secreto de la perfumería, y tests de firma válida, inválida y ausente
 - ⬜ 13.7 Webhook: consulta del pago a la API, upsert por `mp_pago_id`, transición con el pedido y los productos bloqueados, descuento de stock, reembolso y contracargo, y tests (duplicado, monto distinto, sin stock, pago tardío, pedido cancelado, perfumería equivocada)

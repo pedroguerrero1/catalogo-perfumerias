@@ -21,6 +21,7 @@
 		<jjwt.version>0.13.0</jjwt.version>
 		<!-- Cloudinary tampoco la gestiona Spring Boot (D-003, D-012). -->
 		<cloudinary.version>2.7.0</cloudinary.version>
+		<mercadopago.version>3.7.0</mercadopago.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -77,6 +78,12 @@
 			<groupId>com.cloudinary</groupId>
 			<artifactId>cloudinary-http5</artifactId>
 			<version>${cloudinary.version}</version>
+		</dependency>
+		<!-- Checkout Pro: crear preferencias y consultar pagos (D-016, D-038). -->
+		<dependency>
+			<groupId>com.mercadopago</groupId>
+			<artifactId>sdk-java</artifactId>
+			<version>${mercadopago.version}</version>
 		</dependency>
 
 		<dependency>

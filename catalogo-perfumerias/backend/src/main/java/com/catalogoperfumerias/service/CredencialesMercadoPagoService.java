@@ -12,13 +12,26 @@ import com.catalogoperfumerias.security.CifradorCredenciales;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 /**
  * Credenciales de Mercado Pago de cada perfumería (D-018): las carga el admin desde el panel y se guardan cifradas.
- * Acá está el único lugar que cifra (y, desde la 13.4, descifra) un token: nada fuera de este service
- * ve las credenciales en texto plano.
+ * Acá está el único lugar que cifra y descifra un token. Descifrado, solo sale en ParaCobrar, rumbo a ClienteMercadoPago.
  */
 @Service
 public class CredencialesMercadoPagoService {
+
+    /**
+     * El access token descifrado, para llamar a Mercado Pago. toString lo oculta: si alguien loguea el record
+     * por error (o aparece en un mensaje de excepción), el token no queda escrito.
+     */
+    public record ParaCobrar(String accessToken) {
+
+        @Override
+        public String toString() {
+            return "ParaCobrar[accessToken=***]";
+        }
+    }
 
     private final CredencialesMercadoPagoRepository credencialesRepository;
     private final PerfumeriaRepository perfumeriaRepository;
@@ -75,11 +88,23 @@ public class CredencialesMercadoPagoService {
 
     /**
      * Catálogo público (D-036): con credenciales cargadas y activas se muestran los botones de compra.
-     * Es la única definición de "puede cobrar": la usa la perfumería pública y, desde la 13.4, el pago.
+     * La perfumería pública y la creación de pedidos lo usan para saber si la perfumería puede cobrar.
+     * paraCobrar aplica la misma regla (cargadas y activas) y además descifra el token.
      */
     @Transactional(readOnly = true)
     public boolean pagosHabilitados(Long perfumeriaId) {
         return credencialesRepository.existsByPerfumeriaIdAndActivoTrue(perfumeriaId);
+    }
+
+    /**
+     * Para cobrar: el token descifrado, solo si las credenciales están activas (la misma regla que pagosHabilitados).
+     * Vacío si la perfumería no tiene pagos habilitados: quien llama decide la respuesta (409 al pagar un pedido).
+     */
+    @Transactional(readOnly = true)
+    public Optional<ParaCobrar> paraCobrar(Long perfumeriaId) {
+        return credencialesRepository.findByPerfumeriaId(perfumeriaId)
+                .filter(CredencialesMercadoPago::isActivo)
+                .map(credenciales -> new ParaCobrar(cifrador.descifrar(credenciales.getAccessTokenCifrado())));
     }
 
     /** getReferenceById no consulta la base: el id es el de la perfumería del usuario, que existe. */

@@ -132,6 +132,17 @@ class PedidoRepositoryTest {
         assertThat(estadoDe(pagado)).isEqualTo(EstadoPedido.PAGADO);
     }
 
+    @Test
+    void guardarPreferenciaNoPisaUnaYaGuardada() {
+        // Dos pestañas pagando el mismo pedido: queda la primera preferencia.
+        assertThat(pedidoRepository.guardarPreferencia(pedidoA.getId(), "pref-1")).isEqualTo(1);
+        assertThat(pedidoRepository.guardarPreferencia(pedidoA.getId(), "pref-2")).isZero();
+        em.clear();
+
+        assertThat(em.find(Pedido.class, pedidoA.getId()).getMpPreferenciaId()).isEqualTo("pref-1");
+        assertThat(em.find(Pedido.class, pedidoB.getId()).getMpPreferenciaId()).isNull();
+    }
+
     private EstadoPedido estadoDe(Pedido pedido) {
         return em.find(Pedido.class, pedido.getId()).getEstado();
     }

@@ -75,6 +75,18 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * Mercado Pago falló al preparar un pago: 502, igual que Cloudinary. Se loguea como error con el código HTTP
+     * de Mercado Pago (un 401 suele ser un access token mal cargado en el panel). El comprador ve un mensaje
+     * genérico y puede reintentar: el pedido no cambió.
+     */
+    @ExceptionHandler(ServicioPagosException.class)
+    public ProblemDetail manejarServicioPagos(ServicioPagosException ex) {
+        log.error("Falló Mercado Pago", ex);
+        return problema(HttpStatus.BAD_GATEWAY, "Mercado Pago no disponible",
+                "No se pudo iniciar el pago. Intentá de nuevo en unos minutos");
+    }
+
+    /**
      * Sin autenticar o con credenciales inválidas. Llega desde SecurityConfig (el filtro de seguridad
      * delega acá) para que el 401 tenga el mismo formato que el resto. El detalle es genérico a propósito:
      * no dice si el token venció, está mal firmado o falta.

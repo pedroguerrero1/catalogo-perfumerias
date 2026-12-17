@@ -2,13 +2,16 @@ package com.catalogoperfumerias.controller;
 
 import com.catalogoperfumerias.dto.ItemPedidoRequestDTO;
 import com.catalogoperfumerias.dto.ItemPedidoResponseDTO;
+import com.catalogoperfumerias.dto.PagoPedidoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoPublicoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoRequestDTO;
 import com.catalogoperfumerias.entity.EstadoPedido;
 import com.catalogoperfumerias.entity.TipoEntrega;
 import com.catalogoperfumerias.exception.ConflictoException;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
+import com.catalogoperfumerias.exception.ServicioPagosException;
 import com.catalogoperfumerias.security.SeguridadDePrueba;
+import com.catalogoperfumerias.service.PagoPedidoService;
 import com.catalogoperfumerias.service.PedidoService;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -61,6 +64,9 @@ class PedidoPublicoControllerTest {
 
     @MockitoBean
     private PedidoService pedidoService;
+
+    @MockitoBean
+    private PagoPedidoService pagoPedidoService;
 
     @Nested
     class Crear {
@@ -182,6 +188,40 @@ class PedidoPublicoControllerTest {
 
             mockMvc.perform(get(URL + "/NOEXISTE00"))
                     .andExpect(status().isNotFound());
+        }
+    }
+
+    @Nested
+    class Pagar {
+
+        @Test
+        void sinAutenticarDevuelveLaUrlDeCheckoutPro() throws Exception {
+            given(pagoPedidoService.iniciarPago("lumiere", "K7MQ4XHT2P"))
+                    .willReturn(new PagoPedidoResponseDTO("https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=p1"));
+
+            mockMvc.perform(post(URL + "/K7MQ4XHT2P/pago"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.urlPago").value("https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=p1"));
+        }
+
+        @Test
+        void unPedidoQueYaNoEsperaPagoResponde409() throws Exception {
+            given(pagoPedidoService.iniciarPago("lumiere", "K7MQ4XHT2P"))
+                    .willThrow(new ConflictoException("El pedido ya no se puede pagar"));
+
+            mockMvc.perform(post(URL + "/K7MQ4XHT2P/pago"))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value("El pedido ya no se puede pagar"));
+        }
+
+        @Test
+        void siMercadoPagoFallaResponde502SinMostrarLaCausa() throws Exception {
+            given(pagoPedidoService.iniciarPago("lumiere", "K7MQ4XHT2P"))
+                    .willThrow(new ServicioPagosException("Mercado Pago rechazó la preferencia (HTTP 401)", null));
+
+            mockMvc.perform(post(URL + "/K7MQ4XHT2P/pago"))
+                    .andExpect(status().isBadGateway())
+                    .andExpect(jsonPath("$.detail").value("No se pudo iniciar el pago. Intentá de nuevo en unos minutos"));
         }
     }
 }

@@ -13,6 +13,12 @@ jwt:
 credenciales:
   clave: Y2xhdmUtZGUtdGVzdHMtY3JlZGVuY2lhbGVzLTMyYi4=
 
+# URLs inventadas: los tests nunca hablan con Mercado Pago (ClienteMercadoPago se simula).
+mercadopago:
+  url-api-publica: https://api.ejemplo.test
+sitio:
+  url: https://sitio.ejemplo.test
+
 # Credenciales inventadas: los tests nunca hablan con Cloudinary (ImagenService se simula).
 cloudinary:
   url: cloudinary://clave-de-prueba:secreto-de-prueba@nube-de-prueba

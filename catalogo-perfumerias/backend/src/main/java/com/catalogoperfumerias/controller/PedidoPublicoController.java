@@ -1,7 +1,9 @@
 package com.catalogoperfumerias.controller;
 
+import com.catalogoperfumerias.dto.PagoPedidoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoPublicoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoRequestDTO;
+import com.catalogoperfumerias.service.PagoPedidoService;
 import com.catalogoperfumerias.service.PedidoService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,9 +29,11 @@ import java.net.URI;
 public class PedidoPublicoController {
 
     private final PedidoService pedidoService;
+    private final PagoPedidoService pagoPedidoService;
 
-    public PedidoPublicoController(PedidoService pedidoService) {
+    public PedidoPublicoController(PedidoService pedidoService, PagoPedidoService pagoPedidoService) {
         this.pedidoService = pedidoService;
+        this.pagoPedidoService = pagoPedidoService;
     }
 
     /** Precios, total y stock salen de la base: el body solo trae productos, cantidades y datos del comprador. */
@@ -37,7 +41,7 @@ public class PedidoPublicoController {
     @ApiResponse(responseCode = "201", description = "Pedido creado y pendiente de pago. Location apunta a su código")
     @ApiResponse(responseCode = "400", description = "Datos del comprador inválidos, envío sin dirección o producto repetido")
     @ApiResponse(responseCode = "404", description = "Perfumería o producto inexistente, inactivo o de otra perfumería")
-    @ApiResponse(responseCode = "409", description = "Un producto no tiene stock suficiente")
+    @ApiResponse(responseCode = "409", description = "Un producto no tiene stock suficiente, o la perfumería no vende online")
     public ResponseEntity<PedidoPublicoResponseDTO> crear(@PathVariable String slug,
                                                           @Valid @RequestBody PedidoRequestDTO request) {
         PedidoPublicoResponseDTO creado = pedidoService.crear(slug, request);
@@ -52,5 +56,19 @@ public class PedidoPublicoController {
     @ApiResponse(responseCode = "404", description = "Código inexistente o de otra perfumería")
     public PedidoPublicoResponseDTO obtener(@PathVariable String slug, @PathVariable String codigo) {
         return pedidoService.obtenerPublico(slug, codigo);
+    }
+
+    /**
+     * Prepara el pago en Checkout Pro y devuelve la URL a la que el navegador redirige (D-038).
+     * Se puede llamar de nuevo mientras el pedido espera pago: reutiliza la misma preferencia.
+     * No confirma nada: el pedido pasa a pagado solo por el webhook de Mercado Pago.
+     */
+    @PostMapping("/{codigo}/pago")
+    @ApiResponse(responseCode = "200", description = "La URL de Checkout Pro")
+    @ApiResponse(responseCode = "404", description = "Código inexistente o de otra perfumería")
+    @ApiResponse(responseCode = "409", description = "El pedido ya no espera pago, o la perfumería no vende online")
+    @ApiResponse(responseCode = "502", description = "Mercado Pago no respondió o rechazó la preferencia")
+    public PagoPedidoResponseDTO pagar(@PathVariable String slug, @PathVariable String codigo) {
+        return pagoPedidoService.iniciarPago(slug, codigo);
     }
 }

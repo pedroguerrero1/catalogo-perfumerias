@@ -58,6 +58,17 @@ cloudinary:
 credenciales:
   clave: ${CREDENCIALES_CLAVE}
 
+# Checkout Pro (D-038). URL pública del backend, sin barra final: con ella se arma la URL del webhook
+# que recibe Mercado Pago. Mercado Pago solo avisa a direcciones HTTPS: con http (desarrollo local) la preferencia
+# sale sin webhook. Sin API_URL_PUBLICA la aplicación no arranca; el perfil dev pone la de local.
+mercadopago:
+  url-api-publica: ${API_URL_PUBLICA}
+
+# URL pública del catálogo (Next), sin barra final, la misma SITIO_URL del frontend.
+# Mercado Pago devuelve al comprador a la página de su pedido en este sitio. El perfil dev pone la de local.
+sitio:
+  url: ${SITIO_URL}
+
 # Orígenes que pueden llamar a la API desde el navegador (el panel), separados por coma. Ej.: https://panel.ejemplo.com
 # Sin CORS_ORIGENES no se acepta ninguno. El perfil dev pone el de Next en local.
 cors:

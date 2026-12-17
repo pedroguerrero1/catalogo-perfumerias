@@ -146,7 +146,7 @@ Formato:
 - **Decisión**:
   - `io.jsonwebtoken:jjwt` 0.13.0 — generar y validar JWT (D-002). Son tres módulos: `jjwt-api` (el único que usa el código), `jjwt-impl` y `jjwt-jackson` (solo en ejecución). `jjwt-jackson` trae Jackson 2 (`com.fasterxml`), que convive con el Jackson 3 de Spring Boot 4 (`tools.jackson`) porque son paquetes distintos; Spring Boot gestiona la versión de ambos y la API sigue serializando con Jackson 3.
   - `com.cloudinary:cloudinary-http5` — subir y borrar imágenes en Cloudinary (D-003).
-  - `com.mercadopago:sdk-java` — crear preferencias de Checkout Pro y consultar pagos (D-016).
+  - `com.mercadopago:sdk-java` 3.7.0 — crear preferencias de Checkout Pro y consultar pagos (D-016, D-038). La última al empezar la Etapa 13. Trae httpclient5 (Spring Boot gestiona su versión, la misma que usa Cloudinary) y gson; no loguea nada por defecto.
   - `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.2.0 — documentación OpenAPI y Swagger UI generadas desde los controllers (D-026). Se fija la 3.2.0 porque está compilada contra Spring Boot 4.1.2, la misma versión del proyecto; la 3.3.0 ya apunta a Spring Boot 4.2.
   - Frontend (D-028): `next`, `react` y `react-dom` (stack base, D-001); `eslint` y `eslint-config-next` (los trae `create-next-app`); `vitest`, `@vitejs/plugin-react`, `jsdom`, `@testing-library/react` y `@testing-library/dom` para los tests (Etapa 8.2).
 - **Por qué**: cada una resuelve una decisión ya tomada y evita implementar a mano criptografía o un cliente HTTP.

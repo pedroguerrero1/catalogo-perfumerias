@@ -15,3 +15,10 @@ springdoc:
 # El frontend de Next en local (npm run dev).
 cors:
   origenes-permitidos: http://localhost:3000
+
+# Backend y catálogo en local. Son http: la preferencia de Checkout Pro sale sin webhook y sin volver solo
+# al sitio (Mercado Pago exige HTTPS para eso). El webhook real se prueba con el backend deployado (D-038, Etapa 15).
+mercadopago:
+  url-api-publica: http://localhost:8080
+sitio:
+  url: http://localhost:3000

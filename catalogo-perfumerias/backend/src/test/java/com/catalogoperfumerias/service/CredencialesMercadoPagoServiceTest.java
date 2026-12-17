@@ -186,6 +186,43 @@ class CredencialesMercadoPagoServiceTest {
     }
 
     @Nested
+    class ParaCobrarConMercadoPago {
+
+        @Test
+        void conCredencialesActivasDevuelveElTokenDescifrado() {
+            when(credencialesRepository.findByPerfumeriaId(PERFUMERIA_A))
+                    .thenReturn(Optional.of(guardadas(PERFUMERIA_A, ModoMercadoPago.PRUEBA, true)));
+
+            assertThat(service.paraCobrar(PERFUMERIA_A))
+                    .hasValueSatisfying(credenciales -> assertThat(credenciales.accessToken()).isEqualTo(TOKEN));
+        }
+
+        @Test
+        void conCredencialesInactivasNoDevuelveNada() {
+            when(credencialesRepository.findByPerfumeriaId(PERFUMERIA_A))
+                    .thenReturn(Optional.of(guardadas(PERFUMERIA_A, ModoMercadoPago.PRUEBA, false)));
+
+            assertThat(service.paraCobrar(PERFUMERIA_A)).isEmpty();
+        }
+
+        @Test
+        void sinCredencialesNoDevuelveNadaYNoMiraLasDeOtraPerfumeria() {
+            when(credencialesRepository.findByPerfumeriaId(PERFUMERIA_B)).thenReturn(Optional.empty());
+
+            assertThat(service.paraCobrar(PERFUMERIA_B)).isEmpty();
+            verify(credencialesRepository, never()).findByPerfumeriaId(PERFUMERIA_A);
+        }
+
+        @Test
+        void elTokenNoApareceAlConvertirloEnTexto() {
+            // Un log.info("{}", credenciales) o un mensaje de error no tiene que mostrar el token.
+            assertThat(new CredencialesMercadoPagoService.ParaCobrar(TOKEN).toString())
+                    .doesNotContain(TOKEN)
+                    .contains("***");
+        }
+    }
+
+    @Nested
     class PagosHabilitados {
 
         @Test

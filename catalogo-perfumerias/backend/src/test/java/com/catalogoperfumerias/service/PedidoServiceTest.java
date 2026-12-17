@@ -68,6 +68,9 @@ class PedidoServiceTest {
     @Mock
     private PedidoRepository pedidoRepository;
 
+    @Mock
+    private CredencialesMercadoPagoService credencialesService;
+
     private PedidoService pedidoService;
 
     @BeforeEach
@@ -76,7 +79,7 @@ class PedidoServiceTest {
         // Semilla fija: el código sale siempre igual, pero con el mismo algoritmo que en producción.
         GeneradorCodigoPedido generador = new GeneradorCodigoPedido(new Random(42));
         pedidoService = new PedidoService(perfumeriaService, perfumeriaRepository, productoRepository,
-                pedidoRepository, new PedidoMapper(), generador, RELOJ);
+                pedidoRepository, new PedidoMapper(), generador, credencialesService, RELOJ);
     }
 
     @Test
@@ -98,9 +101,23 @@ class PedidoServiceTest {
         void perfumeriaA() {
             perfumeria = perfumeria(PERFUMERIA_A);
             when(perfumeriaRepository.findBySlugAndActivaTrue("lumiere")).thenReturn(Optional.of(perfumeria));
+            // La perfumería vende online: sin esto, crear un pedido responde 409 (ver sinPagosHabilitados...).
+            lenient().when(credencialesService.pagosHabilitados(PERFUMERIA_A)).thenReturn(true);
             // lenient: los casos que fallan antes de guardar no llegan a pedir la referencia ni a guardar.
             lenient().when(perfumeriaRepository.getReferenceById(PERFUMERIA_A)).thenReturn(perfumeria);
             lenient().when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        }
+
+        @Test
+        void sinPagosHabilitadosResponde409SinBuscarProductosNiGuardar() {
+            // El catálogo ya oculta los botones (D-036), pero el backend no confía en eso.
+            when(credencialesService.pagosHabilitados(PERFUMERIA_A)).thenReturn(false);
+
+            assertThatThrownBy(() -> pedidoService.crear("lumiere", pedidoConRetiro(item(10L, 1))))
+                    .isInstanceOf(ConflictoException.class)
+                    .hasMessage("Esta perfumería no tiene compras online habilitadas");
+            verify(productoRepository, never()).findByIdInAndPerfumeriaIdAndActivoTrue(anyCollection(), anyLong());
+            verify(pedidoRepository, never()).save(any());
         }
 
         @Test

@@ -1,16 +1,33 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCarrito } from "@/hooks/useCarrito";
 import { calcularTotal, CANTIDAD_MAXIMA } from "@/utils/carrito";
 import { formatearPrecio } from "@/utils/formato";
+import FormularioPedido from "./FormularioPedido";
 import FotoProducto from "./FotoProducto";
 import estilos from "./Carrito.module.css";
 
-// Contenido del carrito: productos, cantidades y total estimado. Corre en el navegador porque el carrito
-// está en localStorage (D-016). El formulario para confirmar el pedido se suma debajo en la tarea 12.7.
+// Contenido del carrito: productos, cantidades, total estimado y el formulario para confirmar el pedido.
+// Corre en el navegador porque el carrito está en localStorage (D-016).
 export default function Carrito({ slugPerfumeria }) {
-  const { items, cargando, total, cambiarCantidad, quitar } = useCarrito(slugPerfumeria);
+  const { items, cargando, total, cambiarCantidad, quitar, vaciar } = useCarrito(slugPerfumeria);
+  const router = useRouter();
+  const [pedidoCreado, setPedidoCreado] = useState(null);
+
+  // El pedido ya existe en el backend: el carrito se vacía y se va a la página del pedido.
+  function alCrearPedido(pedido) {
+    setPedidoCreado(pedido);
+    vaciar();
+    router.push(`/${slugPerfumeria}/pedido/${pedido.codigo}`);
+  }
+
+  // Mientras navega: el carrito ya está vacío, pero no corresponde decir "Tu carrito está vacío".
+  if (pedidoCreado) {
+    return <p role="status">Pedido {pedidoCreado.codigo} creado. Abriendo el pedido…</p>;
+  }
 
   // En el servidor y en el primer render no se sabe qué hay: nada en lugar de un "carrito vacío" que parpadea.
   if (cargando) {
@@ -87,6 +104,8 @@ export default function Carrito({ slugPerfumeria }) {
           El envío se coordina por WhatsApp después de pagar. Los precios se confirman al crear el pedido.
         </p>
       </div>
+
+      <FormularioPedido slugPerfumeria={slugPerfumeria} items={items} onCreado={alCrearPedido} />
     </div>
   );
 }

@@ -1,7 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { crearPedido } from "@/services/pedidoPublicoService";
 import { agregarProducto } from "@/utils/carrito";
 import Carrito from "./Carrito";
+
+const router = { push: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/services/pedidoPublicoService", () => ({ crearPedido: vi.fn() }));
 
 const CLAVE = "catalogo-perfumerias.carrito.lumiere";
 
@@ -21,7 +26,11 @@ function conCarrito(...productos) {
 }
 
 describe("Carrito", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    router.push.mockReset();
+    vi.mocked(crearPedido).mockReset();
+  });
   afterEach(() => localStorage.clear());
 
   it("vacío invita a ver los productos de la perfumería", () => {
@@ -66,5 +75,18 @@ describe("Carrito", () => {
     fireEvent.click(screen.getByRole("button", { name: "Quitar" }));
 
     expect(screen.getByText("Tu carrito está vacío.")).toBeTruthy();
+  });
+
+  it("al confirmar el pedido vacía el carrito y abre la página del pedido", async () => {
+    conCarrito(sauvage);
+    vi.mocked(crearPedido).mockResolvedValue({ codigo: "K7MQ4XHT2P", estado: "PENDIENTE_PAGO" });
+    render(<Carrito slugPerfumeria="lumiere" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+    expect((await screen.findByRole("status")).textContent).toContain("K7MQ4XHT2P");
+    expect(crearPedido.mock.calls[0][2]).toEqual([expect.objectContaining({ productoId: 9, cantidad: 1 })]);
+    expect(localStorage.getItem(CLAVE)).toBeNull();
+    expect(router.push).toHaveBeenCalledWith("/lumiere/pedido/K7MQ4XHT2P");
   });
 });

@@ -1,7 +1,7 @@
 # Roadmap
 
 Estado: ⬜ pendiente · 🟡 en curso · ✅ terminado
-Etapa actual: **11**
+Etapa actual: **12**
 
 ## Fase de diseño (en el chat, sin código)
 
@@ -102,7 +102,7 @@ Los endpoints del panel ya existen desde las etapas 5 a 7: esta etapa es del fro
 - ✅ 10.6 Productos: formulario de crear y editar (`/admin/productos/nuevo` y `/admin/productos/[id]`), y eliminar
 - ✅ 10.7 Configuración de la perfumería, con el estado de los formularios grandes en `useFormularioPanel`
 
-### 🟡 Etapa 11 — Imágenes
+### ✅ Etapa 11 — Imágenes
 Servicio de imágenes. Sin botón de consulta por WhatsApp ni pedido por WhatsApp desde el carrito (D-036): el catálogo empuja a comprar.
 Imágenes con Cloudinary subidas a través del backend (D-003); necesita la cuenta y `CLOUDINARY_URL`.
 - ✅ 11.1 Quitar la consulta por WhatsApp y `comportamiento_sin_stock` (migración V2, D-036)
@@ -110,7 +110,7 @@ Imágenes con Cloudinary subidas a través del backend (D-003); necesita la cuen
 - ✅ 11.3 Backend: subir y quitar la imagen de un producto (`/api/admin/productos/{id}/imagen`); la anterior se borra después del commit (`ImagenDescartada`)
 - ✅ 11.4 Backend: subir y quitar el logo de la perfumería (`/api/admin/perfumeria/logo`)
 - ✅ 11.5 Frontend: imágenes reales en el catálogo y logo en el encabezado, con transformaciones de Cloudinary, `alt` y carga diferida (D-037)
-- ⬜ 11.6 Frontend: subir y quitar la imagen del producto y el logo desde el panel
+- ✅ 11.6 Frontend: subir y quitar la foto del producto y el logo desde el panel (`CampoImagen`, se guarda al elegir el archivo)
 
 ### ⬜ Etapa 12 — Carrito y pedidos
 Migración de Flyway con pedidos, items, pagos y credenciales. Botones "Comprar" y "Agregar al carrito" y carrito en el navegador (D-036). Creación de pedidos con precios y stock de la base, vencimiento a los 30 minutos (`@Scheduled`), página pública del pedido. Panel: listado, detalle y cambios de estado. Tests de cálculo de totales, transiciones de estado y aislamiento.

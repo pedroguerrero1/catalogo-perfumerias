@@ -58,6 +58,9 @@ function completar(etiqueta, valor) {
   fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
 }
 
+// La pantalla tiene dos avisos: el de la página y el del recuadro de la imagen (CampoImagen, un fieldset).
+const avisoDeLaPagina = () => screen.getAllByRole("status").find((aviso) => !aviso.closest("fieldset"));
+
 describe("EditorProducto", () => {
   beforeEach(() => {
     router.push.mockReset();
@@ -137,7 +140,27 @@ describe("EditorProducto", () => {
     });
   });
 
+  it("al crear no ofrece la foto todavía: se sube cuando el producto ya existe", async () => {
+    apiFalsa();
+
+    await renderEditor();
+
+    expect(screen.queryByRole("group", { name: "Foto" })).toBeNull();
+    expect(screen.getByText("La foto se sube después de crear el producto.")).toBeTruthy();
+  });
+
   describe("editar", () => {
+    it("ofrece subir la foto a la ruta de ese producto", async () => {
+      const llamar = apiFalsa({ gets: { "/api/admin/productos/9": SAUVAGE } });
+
+      await renderEditor({ id: "9" });
+
+      expect(screen.getByRole("group", { name: "Foto" })).toBeTruthy();
+      const foto = new File(["x"], "sauvage.jpg", { type: "image/jpeg" });
+      await act(async () => fireEvent.change(screen.getByLabelText("Subir imagen"), { target: { files: [foto] } }));
+      expect(llamar).toHaveBeenCalledWith("/api/admin/productos/9/imagen", expect.objectContaining({ metodo: "POST" }));
+    });
+
     it("carga el producto en el formulario y avisa si se acaba de crear", async () => {
       apiFalsa({ gets: { "/api/admin/productos/9": SAUVAGE } });
 
@@ -147,7 +170,7 @@ describe("EditorProducto", () => {
       expect(screen.getByLabelText("Nombre").value).toBe("Sauvage");
       expect(screen.getByLabelText("Marca").value).toBe("5");
       expect(screen.getByLabelText("Stock").value).toBe("3");
-      expect(screen.getByRole("status").textContent).toBe("Producto creado.");
+      expect(avisoDeLaPagina().textContent).toBe("Producto creado.");
     });
 
     it("guardar hace PUT y avisa sin salir de la pantalla", async () => {
@@ -164,7 +187,7 @@ describe("EditorProducto", () => {
         "/api/admin/productos/9",
         expect.objectContaining({ metodo: "PUT", cuerpo: expect.objectContaining({ precio: 195000 }) }),
       );
-      expect(screen.getByRole("status").textContent).toBe("Cambios guardados.");
+      expect(avisoDeLaPagina().textContent).toBe("Cambios guardados.");
       expect(router.push).not.toHaveBeenCalled();
     });
 

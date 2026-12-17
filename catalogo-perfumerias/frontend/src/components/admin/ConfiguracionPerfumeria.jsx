@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSesion } from "@/context/SesionContext";
 import { useDatosPanel } from "@/hooks/useDatosPanel";
+import { RUTA_LOGO } from "@/services/imagenesPanelService";
+import CampoImagen from "./CampoImagen";
 import FormularioConfiguracion from "./FormularioConfiguracion";
 import estilos from "./ConfiguracionPerfumeria.module.css";
 
@@ -47,6 +49,19 @@ export default function ConfiguracionPerfumeria() {
         </p>
       )}
       {!configuracion && !error && <p className={estilos.suave}>Cargando…</p>}
+
+      {/* El logo se guarda solo, sin el botón del formulario. key: se arma una vez con lo cargado. */}
+      {configuracion && (
+        <CampoImagen
+          key={`logo-${configuracion.id}`}
+          etiqueta="Logo"
+          urlInicial={configuracion.logoUrl}
+          ruta={RUTA_LOGO}
+          campoUrl="logoUrl"
+          forma="logo"
+          ayuda="JPG, PNG o WEBP de hasta 5 MB. Se guarda al elegirlo y aparece arriba del catálogo, junto al nombre."
+        />
+      )}
 
       {/* key: el formulario se arma una sola vez con los datos cargados; recargar no pisa lo que se está escribiendo. */}
       {configuracion && (

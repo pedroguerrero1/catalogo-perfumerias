@@ -10,8 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Condiciones del listado público de productos (D-031). Cada método es un WHERE chico;
- * catalogoPublico() junta los que correspondan según los filtros que llegaron.
+ * Condiciones de los listados de productos (D-031). Cada método es un WHERE chico;
+ * catalogoPublico() y panel() juntan los que correspondan según los filtros que llegaron.
  */
 public final class ProductoSpecifications {
 
@@ -51,6 +51,18 @@ public final class ProductoSpecifications {
             condiciones.add(precioHasta(filtro.precioMax()));
         }
         return Specification.allOf(condiciones);
+    }
+
+    /**
+     * Listado del panel: todos los productos de la perfumería, también los inactivos (D-009), para que el admin
+     * pueda volver a activarlos. La búsqueda es la misma que la del catálogo: nombre o marca, sin tildes ni mayúsculas.
+     */
+    public static Specification<Producto> panel(Long perfumeriaId, String buscar) {
+        Specification<Producto> condiciones = dePerfumeria(perfumeriaId);
+        if (buscar != null && !buscar.isBlank()) {
+            condiciones = condiciones.and(nombreOMarcaContiene(buscar));
+        }
+        return condiciones;
     }
 
     static Specification<Producto> dePerfumeria(Long perfumeriaId) {

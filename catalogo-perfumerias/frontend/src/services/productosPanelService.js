@@ -5,8 +5,12 @@ const RUTA = "/api/admin/productos";
 export const TAMANIO_PAGINA_PANEL = 20;
 
 // Ruta del listado para useDatosPanel (D-035). pagina empieza en 1 (la de la URL); la API cuenta desde 0 (D-025).
-export function rutaListadoProductos(pagina, orden) {
+// buscar es opcional: vacío no se manda.
+export function rutaListadoProductos(pagina, orden, buscar = "") {
   const query = new URLSearchParams({ pagina: String(pagina - 1), tamanio: String(TAMANIO_PAGINA_PANEL), orden });
+  if (buscar) {
+    query.set("buscar", buscar);
+  }
   return `${RUTA}?${query}`;
 }
 

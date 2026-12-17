@@ -110,6 +110,80 @@ describe("ListaProductos", () => {
     );
   });
 
+  describe("búsqueda", () => {
+    it("pide la búsqueda de la URL y la muestra en el campo y en el total", async () => {
+      const llamar = apiFalsa(pagina([producto()]));
+
+      await renderLista({ buscar: "sauv" });
+
+      expect(llamar).toHaveBeenCalledWith("/api/admin/productos?pagina=0&tamanio=20&orden=NOMBRE&buscar=sauv");
+      expect(screen.getByLabelText("Buscar por nombre o marca").value).toBe("sauv");
+      expect(screen.getByText("1 producto para «sauv»")).toBeTruthy();
+    });
+
+    it("buscar vuelve a la primera página, conserva el orden y saca los espacios", async () => {
+      apiFalsa(pagina([producto()]));
+      await renderLista({ pagina: 4, orden: "STOCK_ASC" });
+
+      fireEvent.change(screen.getByLabelText("Buscar por nombre o marca"), { target: { value: "  dior " } });
+      fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+
+      expect(router.push).toHaveBeenCalledWith("/admin/productos?orden=STOCK_ASC&buscar=dior");
+    });
+
+    it("buscar vacío saca la búsqueda de la URL", async () => {
+      apiFalsa(pagina([producto()]));
+      await renderLista({ buscar: "dior" });
+
+      fireEvent.change(screen.getByLabelText("Buscar por nombre o marca"), { target: { value: "   " } });
+      fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+
+      expect(router.push).toHaveBeenCalledWith("/admin/productos");
+    });
+
+    it("cambiar el orden conserva la búsqueda", async () => {
+      apiFalsa(pagina([producto()]));
+      await renderLista({ buscar: "dior" });
+
+      fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "PRECIO_ASC" } });
+
+      expect(router.push).toHaveBeenCalledWith("/admin/productos?orden=PRECIO_ASC&buscar=dior");
+    });
+
+    it("Limpiar aparece solo con búsqueda y conserva el orden", async () => {
+      apiFalsa(pagina([producto()]));
+      await renderLista({ orden: "RECIENTES", buscar: "dior" });
+
+      expect(screen.getByRole("link", { name: "Limpiar" }).getAttribute("href")).toBe("/admin/productos?orden=RECIENTES");
+    });
+
+    it("sin búsqueda no muestra Limpiar", async () => {
+      apiFalsa(pagina([producto()]));
+
+      await renderLista();
+
+      expect(screen.queryByRole("link", { name: "Limpiar" })).toBeNull();
+    });
+
+    it("sin resultados lo dice con el texto buscado", async () => {
+      apiFalsa(pagina([]));
+
+      await renderLista({ buscar: "xyz" });
+
+      expect(screen.getByText("No hay productos que coincidan con «xyz».")).toBeTruthy();
+    });
+
+    it("la paginación conserva la búsqueda", async () => {
+      apiFalsa(pagina([producto()], { totalElementos: 45, totalPaginas: 3 }));
+
+      await renderLista({ buscar: "dior" });
+
+      expect(screen.getByRole("link", { name: "Siguiente" }).getAttribute("href")).toBe(
+        "/admin/productos?buscar=dior&pagina=2",
+      );
+    });
+  });
+
   it("un cambio rápido de stock actualiza la fila con lo que devolvió el backend", async () => {
     const llamar = apiFalsa(pagina([producto()]), async (ruta, cuerpo) => producto({ stock: cuerpo.stock }));
     await renderLista();

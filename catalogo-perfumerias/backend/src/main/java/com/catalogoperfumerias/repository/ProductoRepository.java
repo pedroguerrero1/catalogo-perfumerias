@@ -14,17 +14,12 @@ import java.util.List;
 import java.util.Optional;
 
 // Toda consulta filtra por perfumería (ver MarcaRepository).
-// JpaSpecificationExecutor: el listado público arma su WHERE según los filtros que lleguen (D-031).
+// JpaSpecificationExecutor: los listados arman su WHERE según los filtros que lleguen (D-031).
 public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSpecificationExecutor<Producto> {
 
-    // Listado del panel: incluye inactivos (D-009). Paginado porque una perfumería puede tener cientos.
-    // EntityGraph: trae marca, categoría y tipo en el mismo SELECT (JOIN). Sin esto, armar la respuesta
-    // de cada producto dispararía consultas extra para cada relación (problema N+1).
-    @EntityGraph(attributePaths = {"marca", "categoria", "tipoProducto"})
-    Page<Producto> findByPerfumeriaId(Long perfumeriaId, Pageable pageable);
-
-    // Listado público: las condiciones (perfumería, activos y filtros) salen de ProductoSpecifications.catalogoPublico.
-    // Se redeclara solo para sumar el EntityGraph, por el mismo N+1 que el listado del panel.
+    // Listados del panel y público: las condiciones salen de ProductoSpecifications (panel y catalogoPublico).
+    // Se redeclara solo para sumar el EntityGraph: trae marca, categoría y tipo en el mismo SELECT (JOIN).
+    // Sin esto, armar la respuesta de cada producto dispararía consultas extra para cada relación (problema N+1).
     @Override
     @EntityGraph(attributePaths = {"marca", "categoria", "tipoProducto"})
     Page<Producto> findAll(Specification<Producto> specification, Pageable pageable);

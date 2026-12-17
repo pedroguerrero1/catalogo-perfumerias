@@ -130,7 +130,8 @@ class FiltradoPorPerfumeriaRepositoryTest {
 
     @Test
     void listadoDeProductosSoloTraeLosDeLaPerfumeria() {
-        Page<Producto> pagina = productoRepository.findByPerfumeriaId(perfumeriaA.getId(), PageRequest.of(0, 20));
+        Page<Producto> pagina = productoRepository.findAll(
+                ProductoSpecifications.panel(perfumeriaA.getId(), null), PageRequest.of(0, 20));
 
         assertThat(pagina.getTotalElements()).isEqualTo(1);
         assertThat(pagina.getContent()).extracting(Producto::getId).containsExactly(productoA.getId());

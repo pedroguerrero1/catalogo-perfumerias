@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -53,9 +54,12 @@ public class ProductoController {
     /**
      * Incluye los inactivos (D-009). pagina, tamanio y orden se validan acá: tamanio tiene tope para que
      * nadie pida toda la tabla de una vez, y orden es un enum para que no se pueda ordenar por cualquier campo.
+     * buscar es opcional: texto parcial en el nombre del producto o de la marca, como en el catálogo (D-031).
      */
     @GetMapping
     public PaginaResponseDTO<ProductoResponseDTO> listar(
+            @RequestParam(required = false)
+            @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String buscar,
             @RequestParam(defaultValue = "0")
             @Min(value = 0, message = "La página no puede ser negativa") int pagina,
             @RequestParam(defaultValue = "20")
@@ -64,7 +68,7 @@ public class ProductoController {
             @RequestParam(defaultValue = "NOMBRE") OrdenProducto orden,
             @AuthenticationPrincipal UsuarioActual usuario) {
         PageRequest pageRequest = PageRequest.of(pagina, tamanio, orden.aSort());
-        return PaginaResponseDTO.desde(productoService.listar(usuario.perfumeriaId(), pageRequest));
+        return PaginaResponseDTO.desde(productoService.listar(usuario.perfumeriaId(), buscar, pageRequest));
     }
 
     @GetMapping("/{id}")

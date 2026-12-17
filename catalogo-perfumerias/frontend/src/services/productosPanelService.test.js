@@ -7,6 +7,13 @@ describe("productosPanelService", () => {
     expect(rutaListadoProductos(3, "STOCK_ASC")).toBe("/api/admin/productos?pagina=2&tamanio=20&orden=STOCK_ASC");
   });
 
+  it("agrega la búsqueda solo si hay, codificada para la URL", () => {
+    expect(rutaListadoProductos(1, "NOMBRE", "")).toBe("/api/admin/productos?pagina=0&tamanio=20&orden=NOMBRE");
+    expect(rutaListadoProductos(1, "NOMBRE", "j'adore & co")).toBe(
+      "/api/admin/productos?pagina=0&tamanio=20&orden=NOMBRE&buscar=j%27adore+%26+co",
+    );
+  });
+
   it("cada cambio rápido hace PATCH a su ruta con un solo dato", async () => {
     const llamar = vi.fn().mockResolvedValue({});
 

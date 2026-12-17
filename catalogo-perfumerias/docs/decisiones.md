@@ -388,6 +388,7 @@ Formato:
   - `%` y `_` que escribe el usuario se escapan, con `!` como carácter de escape (la barra invertida también escapa dentro de los textos de MySQL y rompe el `ESCAPE '\'`).
   - `findAll(Specification, Pageable)` se redeclara con `@EntityGraph` para traer marca, categoría y tipo en el mismo SELECT, como el listado del panel.
   - El DTO público no expone el stock exacto ni los datos internos (`imagenId`, `activo`): solo si está disponible.
+  - El listado del panel (Etapa 10) usa la misma búsqueda con `ProductoSpecifications.panel(perfumeriaId, buscar)`: la perfumería siempre, sin el filtro de activos (el admin tiene que poder encontrar un producto oculto para volver a activarlo). Reemplaza a `findByPerfumeriaId`, así los dos listados pasan por el mismo `findAll` con `@EntityGraph`.
 - **Por qué**: se lee como la lista de filtros que es, cada condición se prueba por separado y no suma dependencias. `LIKE %texto%` no usa índice, pero el catálogo de una perfumería son cientos de productos ya filtrados por `perfumeria_id`; un índice FULLTEXT no busca texto parcial ("sauv") y no vale la complejidad en el MVP.
 
 ## D-032 — Búsqueda y filtros del catálogo en la URL

@@ -15,6 +15,7 @@ import com.catalogoperfumerias.repository.CategoriaRepository;
 import com.catalogoperfumerias.repository.MarcaRepository;
 import com.catalogoperfumerias.repository.PerfumeriaRepository;
 import com.catalogoperfumerias.repository.ProductoRepository;
+import com.catalogoperfumerias.repository.ProductoSpecifications;
 import com.catalogoperfumerias.repository.TipoProductoRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -52,10 +53,14 @@ public class ProductoService {
         this.productoMapper = productoMapper;
     }
 
-    /** Listado del panel, con inactivos (D-009). Página y orden los arma el controller. */
+    /**
+     * Listado del panel, con inactivos (D-009) y búsqueda opcional por nombre o marca (buscar puede ser null).
+     * Página y orden los arma el controller.
+     */
     @Transactional(readOnly = true)
-    public Page<ProductoResponseDTO> listar(Long perfumeriaId, Pageable pageable) {
-        return productoRepository.findByPerfumeriaId(perfumeriaId, pageable).map(productoMapper::aResponse);
+    public Page<ProductoResponseDTO> listar(Long perfumeriaId, String buscar, Pageable pageable) {
+        return productoRepository.findAll(ProductoSpecifications.panel(perfumeriaId, buscar), pageable)
+                .map(productoMapper::aResponse);
     }
 
     @Transactional(readOnly = true)

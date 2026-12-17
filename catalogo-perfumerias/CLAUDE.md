@@ -86,7 +86,7 @@ Soy desarrollador junior/intermedio y estoy aprendiendo. Actuá como desarrollad
 
 ## Comandos
 - MySQL local: servicio `MySQL84`, arranca solo con Windows (`Start-Service MySQL84` necesita PowerShell como administrador); preparación inicial en docs/mysql-local.md
-- Backend (desde backend/) necesita DB_URL, DB_USUARIO, DB_CONTRASENA, JWT_SECRETO y CLOUDINARY_URL (variables de entorno o backend/.env). Los tests no necesitan JWT_SECRETO ni CLOUDINARY_URL: usan valores fijos de application-test.yml y nunca llaman a Cloudinary. En producción también CORS_ORIGENES (en dev el perfil ya permite http://localhost:3000)
+- Backend (desde backend/) necesita DB_URL, DB_USUARIO, DB_CONTRASENA, JWT_SECRETO, CLOUDINARY_URL y CREDENCIALES_CLAVE (variables de entorno o backend/.env). Los tests no necesitan JWT_SECRETO, CLOUDINARY_URL ni CREDENCIALES_CLAVE: usan valores fijos de application-test.yml y nunca llaman a Cloudinary. En producción también CORS_ORIGENES (en dev el perfil ya permite http://localhost:3000)
 - Levantar en desarrollo local, siempre con el perfil dev (D-020): ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev" — carga los datos de demo: admins admin@lumiere.test y admin@ambar.test, contraseña demo1234
   - Sin el perfil falla con "Detected applied migration not resolved locally: datos demo": la base local ya tiene la demo aplicada y sin dev Flyway no ve db/demo. No se arregla ignorando migraciones faltantes en la configuración, porque ese chequeo protege a producción.
 - Swagger UI (solo con el perfil dev, D-026): http://localhost:8080/swagger-ui.html

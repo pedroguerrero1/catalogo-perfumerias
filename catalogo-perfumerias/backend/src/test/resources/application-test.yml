@@ -9,6 +9,10 @@ spring:
 jwt:
   secreto: dGVzdHMtY2F0YWxvZ28tcGVyZnVtZXJpYXMtY2xhdmUtMzJieXRlcw==
 
+# Clave fija solo para tests (32 bytes en Base64): no cifra credenciales de ningún ambiente real.
+credenciales:
+  clave: Y2xhdmUtZGUtdGVzdHMtY3JlZGVuY2lhbGVzLTMyYi4=
+
 # Credenciales inventadas: los tests nunca hablan con Cloudinary (ImagenService se simula).
 cloudinary:
   url: cloudinary://clave-de-prueba:secreto-de-prueba@nube-de-prueba

@@ -51,6 +51,13 @@ jwt:
 cloudinary:
   url: ${CLOUDINARY_URL}
 
+# Clave AES-256 que cifra las credenciales de Mercado Pago de cada perfumería en la base (D-018).
+# Base64 de exactamente 32 bytes. Sin CREDENCIALES_CLAVE la aplicación no arranca, igual que sin JWT_SECRETO.
+# Si cambia, las credenciales guardadas ya no se pueden descifrar y hay que volver a cargarlas desde el panel.
+# Generar una: openssl rand -base64 32
+credenciales:
+  clave: ${CREDENCIALES_CLAVE}
+
 # Orígenes que pueden llamar a la API desde el navegador (el panel), separados por coma. Ej.: https://panel.ejemplo.com
 # Sin CORS_ORIGENES no se acepta ninguno. El perfil dev pone el de Next en local.
 cors:

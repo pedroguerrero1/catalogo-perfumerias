@@ -3,7 +3,10 @@ package com.catalogoperfumerias.repository;
 import com.catalogoperfumerias.entity.Pedido;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 // Toda consulta filtra por perfumería (ver MarcaRepository).
@@ -18,6 +21,21 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     // un código válido con el slug de otra perfumería responde 404.
     @EntityGraph(attributePaths = "items")
     Optional<Pedido> findByCodigoAndPerfumeriaId(String codigo, Long perfumeriaId);
+
+    /**
+     * Vencimiento (D-016): pasa a VENCIDO los pedidos sin pagar cuyo plazo ya pasó, en un solo UPDATE.
+     * No filtra por perfumería a propósito: la corre la tarea programada para todas, no un usuario.
+     * Un UPDATE masivo no pasa por las entidades: actualizado_en lo pone la base (ON UPDATE CURRENT_TIMESTAMP).
+     *
+     * @return cuántos pedidos vencieron
+     */
+    @Modifying
+    @Query("""
+            UPDATE Pedido p
+            SET p.estado = com.catalogoperfumerias.entity.EstadoPedido.VENCIDO
+            WHERE p.estado = com.catalogoperfumerias.entity.EstadoPedido.PENDIENTE_PAGO
+              AND p.venceEn <= :ahora""")
+    int vencerPendientes(LocalDateTime ahora);
 
     // Para que el generador descarte un código que ya existe (cualquier perfumería: la columna es UNIQUE global).
     boolean existsByCodigo(String codigo);

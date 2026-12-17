@@ -118,7 +118,7 @@ La migración crea las cuatro tablas, pero las entidades de pagos y credenciales
 - ✅ 12.1 Migración V3 (pedidos, items, pagos y credenciales), entidades `Pedido` e `ItemPedido`, enums, repositorio y test de aislamiento contra MySQL
 - ✅ 12.2 Crear pedido: DTOs, código aleatorio, precios y stock de la base, total, y tests
 - ✅ 12.3 Controller público: crear pedido y consultarlo por código sin datos del comprador, y tests
-- ⬜ 12.4 Vencimiento a los 30 minutos con `@Scheduled`, y producto con pedidos → 409 al eliminarlo
+- ✅ 12.4 Vencimiento a los 30 minutos con `@Scheduled`, y producto con pedidos → 409 al eliminarlo
 - ⬜ 12.5 Panel (backend): listado paginado con filtro por estado, detalle y cambios de estado válidos, y tests
 - ⬜ 12.6 Frontend: carrito en el navegador, botones "Comprar" y "Agregar al carrito", y página del carrito
 - ⬜ 12.7 Frontend: datos del comprador, creación del pedido y página pública del pedido

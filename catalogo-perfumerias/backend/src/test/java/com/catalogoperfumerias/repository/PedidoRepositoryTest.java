@@ -41,6 +41,8 @@ class PedidoRepositoryTest {
 
     private Perfumeria perfumeriaA;
     private Perfumeria perfumeriaB;
+    private Producto productoA;
+    private Producto productoB;
     private Pedido pedidoA;
     private Pedido pedidoB;
 
@@ -48,8 +50,10 @@ class PedidoRepositoryTest {
     void crearUnPedidoPorPerfumeria() {
         perfumeriaA = crearPerfumeria("test-pedidos-a");
         perfumeriaB = crearPerfumeria("test-pedidos-b");
-        pedidoA = crearPedido(perfumeriaA, "TESTPEDA01", crearProducto(perfumeriaA));
-        pedidoB = crearPedido(perfumeriaB, "TESTPEDB01", crearProducto(perfumeriaB));
+        productoA = crearProducto(perfumeriaA);
+        productoB = crearProducto(perfumeriaB);
+        pedidoA = crearPedido(perfumeriaA, "TESTPEDA01", productoA);
+        pedidoB = crearPedido(perfumeriaB, "TESTPEDB01", productoB);
 
         em.flush();
         em.clear();
@@ -84,6 +88,31 @@ class PedidoRepositoryTest {
     void existsByCodigoBuscaEnTodasLasPerfumerias() {
         assertThat(pedidoRepository.existsByCodigo("TESTPEDB01")).isTrue();
         assertThat(pedidoRepository.existsByCodigo("NOEXISTE00")).isFalse();
+    }
+
+    @Test
+    void vencerPendientesSoloTocaLosSinPagarConElPlazoCumplido() {
+        LocalDateTime ahora = LocalDateTime.of(2026, 12, 17, 12, 0);
+        Pedido vencidoA = crearPedido(perfumeriaA, "TESTVENC01", productoA, EstadoPedido.PENDIENTE_PAGO, ahora.minusMinutes(1));
+        // De otra perfumería: la tarea vence los de todas.
+        Pedido vencidoB = crearPedido(perfumeriaB, "TESTVENC02", productoB, EstadoPedido.PENDIENTE_PAGO, ahora);
+        Pedido vigente = crearPedido(perfumeriaA, "TESTVENC03", productoA, EstadoPedido.PENDIENTE_PAGO, ahora.plusMinutes(1));
+        Pedido pagado = crearPedido(perfumeriaA, "TESTVENC04", productoA, EstadoPedido.PAGADO, ahora.minusHours(1));
+        em.flush();
+        em.clear();
+
+        int vencidos = pedidoRepository.vencerPendientes(ahora);
+
+        // Los pedidos del @BeforeEach vencen dentro de 30 minutos desde la hora real, que es posterior a "ahora".
+        assertThat(vencidos).isEqualTo(2);
+        assertThat(estadoDe(vencidoA)).isEqualTo(EstadoPedido.VENCIDO);
+        assertThat(estadoDe(vencidoB)).isEqualTo(EstadoPedido.VENCIDO);
+        assertThat(estadoDe(vigente)).isEqualTo(EstadoPedido.PENDIENTE_PAGO);
+        assertThat(estadoDe(pagado)).isEqualTo(EstadoPedido.PAGADO);
+    }
+
+    private EstadoPedido estadoDe(Pedido pedido) {
+        return em.find(Pedido.class, pedido.getId()).getEstado();
     }
 
     private Perfumeria crearPerfumeria(String slug) {
@@ -125,7 +154,13 @@ class PedidoRepositoryTest {
     }
 
     private Pedido crearPedido(Perfumeria perfumeria, String codigo, Producto producto) {
+        return crearPedido(perfumeria, codigo, producto, EstadoPedido.PENDIENTE_PAGO, LocalDateTime.now().plusMinutes(30));
+    }
+
+    private Pedido crearPedido(Perfumeria perfumeria, String codigo, Producto producto,
+                               EstadoPedido estado, LocalDateTime venceEn) {
         Pedido pedido = new Pedido();
+        pedido.setEstado(estado);
         pedido.setPerfumeria(perfumeria);
         pedido.setCodigo(codigo);
         pedido.setCompradorNombre("Ana Pérez");
@@ -133,7 +168,7 @@ class PedidoRepositoryTest {
         pedido.setCompradorTelefono("5491122334455");
         pedido.setTipoEntrega(TipoEntrega.RETIRO);
         pedido.setTotal(new BigDecimal("300000.00"));
-        pedido.setVenceEn(LocalDateTime.now().plusMinutes(30));
+        pedido.setVenceEn(venceEn);
 
         ItemPedido item = new ItemPedido();
         item.setProducto(producto);

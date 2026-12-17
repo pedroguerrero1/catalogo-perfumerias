@@ -16,10 +16,8 @@
 
 /* Lugar de la foto: cuadrado, igual para todos los productos aunque las fotos tengan otra proporción. */
 .imagen {
-  display: grid;
-  place-items: center;
   aspect-ratio: 1 / 1;
-  padding: var(--espacio-4);
+  overflow: hidden;
   background: var(--color-fondo);
   color: var(--color-texto-suave);
   font-family: var(--fuente-titulos);

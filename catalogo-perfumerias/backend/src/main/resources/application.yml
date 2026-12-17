@@ -23,6 +23,13 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+  # Imágenes del panel (D-003): hasta 5 MB por archivo. Uno más grande se rechaza con 413 antes del controller,
+  # sin cargarlo entero. La petición admite un poco más por los separadores del multipart.
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 # Swagger / OpenAPI apagado por defecto, o sea en producción (D-026). El perfil dev lo prende.
 springdoc:
   # Los controllers devuelven JSON: sin esto el documento dice */*.
@@ -38,6 +45,11 @@ springdoc:
 jwt:
   secreto: ${JWT_SECRETO}
   vencimiento: 8h
+
+# Cloudinary (D-003): cloudinary://API_KEY:API_SECRET@CLOUD_NAME, del panel de Cloudinary.
+# Sin CLOUDINARY_URL la aplicación no arranca, igual que sin JWT_SECRETO.
+cloudinary:
+  url: ${CLOUDINARY_URL}
 
 # Orígenes que pueden llamar a la API desde el navegador (el panel), separados por coma. Ej.: https://panel.ejemplo.com
 # Sin CORS_ORIGENES no se acepta ninguno. El perfil dev pone el de Next en local.

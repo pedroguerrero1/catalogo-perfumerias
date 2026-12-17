@@ -19,6 +19,8 @@
 		<springdoc.version>3.2.0</springdoc.version>
 		<!-- jjwt tampoco la gestiona Spring Boot (D-002, D-012). -->
 		<jjwt.version>0.13.0</jjwt.version>
+		<!-- Cloudinary tampoco la gestiona Spring Boot (D-003, D-012). -->
+		<cloudinary.version>2.7.0</cloudinary.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -69,6 +71,12 @@
 			<artifactId>jjwt-jackson</artifactId>
 			<version>${jjwt.version}</version>
 			<scope>runtime</scope>
+		</dependency>
+		<!-- Subir y borrar imágenes en Cloudinary (D-003). La variante http5 usa Apache HttpClient 5. -->
+		<dependency>
+			<groupId>com.cloudinary</groupId>
+			<artifactId>cloudinary-http5</artifactId>
+			<version>${cloudinary.version}</version>
 		</dependency>
 
 		<dependency>

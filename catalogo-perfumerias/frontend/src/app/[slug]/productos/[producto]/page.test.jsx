@@ -96,6 +96,25 @@ describe("página de producto", () => {
     expect(screen.queryByRole("heading", { name: "Notas olfativas" })).toBeNull();
   });
 
+  it("con foto la muestra con el nombre completo como texto alternativo y la pide enseguida", async () => {
+    vi.mocked(obtenerProductoPublico).mockResolvedValue({
+      ...SAUVAGE,
+      imagenUrl: "https://res.cloudinary.com/nube/image/upload/v1/perfumerias/1/productos/abc.jpg",
+    });
+
+    render(await PaginaProducto(props()));
+
+    const foto = screen.getByRole("img", { name: "Dior Sauvage EDP 100 ml" });
+    expect(foto.getAttribute("loading")).toBe("eager");
+    expect(foto.getAttribute("srcset")).toContain("w_1200");
+  });
+
+  it("sin foto muestra el recuadro con la marca, oculto para el lector de pantalla", async () => {
+    render(await PaginaProducto(props()));
+
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
   it("un producto que no existe o está inactivo responde 404", async () => {
     vi.mocked(obtenerProductoPublico).mockResolvedValue(null);
 
@@ -145,11 +164,26 @@ describe("metadatos del producto", () => {
   it("la imagen de Open Graph es la del producto o, si no tiene, el logo de la perfumería", async () => {
     vi.mocked(obtenerPerfumeriaPublica).mockResolvedValue({ ...LUMIERE, logoUrl: "https://img.test/logo.png" });
     expect((await generateMetadata(props())).openGraph.images).toEqual([
-      { url: "https://img.test/logo.png", alt: "Dior Sauvage EDP 100 ml" },
+      { url: "https://img.test/logo.png", width: 1200, height: 630, alt: "Dior Sauvage EDP 100 ml" },
     ]);
 
     vi.mocked(obtenerProductoPublico).mockResolvedValue({ ...SAUVAGE, imagenUrl: "https://img.test/sauvage.jpg" });
     expect((await generateMetadata(props())).openGraph.images[0].url).toBe("https://img.test/sauvage.jpg");
+  });
+
+  it("una imagen de Cloudinary se pide en 1200 × 630 para compartir", async () => {
+    vi.mocked(obtenerProductoPublico).mockResolvedValue({
+      ...SAUVAGE,
+      imagenUrl: "https://res.cloudinary.com/nube/image/upload/v1/perfumerias/1/productos/abc.jpg",
+    });
+
+    expect((await generateMetadata(props())).openGraph.images[0].url).toBe(
+      "https://res.cloudinary.com/nube/image/upload/c_pad,b_white,w_1200,h_630,f_jpg,q_auto/v1/perfumerias/1/productos/abc.jpg",
+    );
+  });
+
+  it("sin foto del producto ni logo no hay imagen de Open Graph", async () => {
+    expect((await generateMetadata(props())).openGraph.images).toBeUndefined();
   });
 
   it("si el producto no existe no agrega metadatos: quedan los de la 404", async () => {

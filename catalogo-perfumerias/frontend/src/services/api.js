@@ -47,11 +47,14 @@ async function crearErrorApi(respuesta) {
 
 // Llama a la API y devuelve el JSON de la respuesta, o null si no tiene cuerpo (204).
 // ruta: empieza con "/", ej.: "/api/publico/lumiere".
-// opciones.metodo: GET por defecto. opciones.cuerpo: objeto que se manda como JSON.
+// opciones.metodo: GET por defecto. opciones.cuerpo: objeto que se manda como JSON, o un FormData
+// para subir archivos (imágenes del panel), que se manda tal cual.
 // opciones.token: JWT del panel (D-002); las rutas públicas no lo llevan.
 export async function llamarApi(ruta, { metodo = "GET", cuerpo, token } = {}) {
   const headers = { Accept: "application/json" };
-  if (cuerpo !== undefined) {
+  // Con FormData no se pone Content-Type: el navegador escribe multipart/form-data con su separador (boundary).
+  const esFormulario = cuerpo instanceof FormData;
+  if (cuerpo !== undefined && !esFormulario) {
     headers["Content-Type"] = "application/json";
   }
   if (token) {
@@ -66,7 +69,7 @@ export async function llamarApi(ruta, { metodo = "GET", cuerpo, token } = {}) {
     respuesta = await fetch(url, {
       method: metodo,
       headers,
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: cuerpo === undefined || esFormulario ? cuerpo : JSON.stringify(cuerpo),
       // Siempre datos frescos: el MVP no cachea respuestas (D-001).
       cache: "no-store",
     });

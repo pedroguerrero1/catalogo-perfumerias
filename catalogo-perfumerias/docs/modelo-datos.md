@@ -51,14 +51,11 @@ erDiagram
 | instagram | VARCHAR(50) | solo el usuario, sin `@` ni URL |
 | direccion | VARCHAR(255) | |
 | email_contacto | VARCHAR(150) | |
-| comportamiento_sin_stock | VARCHAR(20) | NOT NULL, default `DESHABILITAR_BOTON`, CHECK (`DESHABILITAR_BOTON`, `MOSTRAR_BOTON`) |
 | seo_titulo | VARCHAR(70) | si es NULL se usa el nombre |
 | seo_descripcion | VARCHAR(160) | si es NULL se usa la descripción |
 | activa | BOOLEAN | NOT NULL, default TRUE |
 
-`comportamiento_sin_stock`:
-- `DESHABILITAR_BOTON` (default): el botón de WhatsApp se muestra deshabilitado junto a "Sin stock". Las consultas se concentran en productos que se pueden vender.
-- `MOSTRAR_BOTON`: el botón sigue activo y el mensaje pregunta por la reposición.
+La V1 tenía `comportamiento_sin_stock` (qué hacía el botón de WhatsApp de un producto sin stock); la migración `V2__quita_comportamiento_sin_stock.sql` la quitó junto con su CHECK (D-036).
 
 ### usuarios
 | Columna | Tipo | Restricciones |
@@ -227,7 +224,7 @@ La base no puede garantizar todo; estas reglas viven en los services (con tests)
 
 ## SQL inicial
 Será la migración `V1__esquema_inicial.sql` de Flyway en la Etapa 4. Las 2 perfumerías de la demo, sus usuarios y sus categorías y tipos iniciales (Perfumes, Decants, Body Splash / EDP, EDT, Extrait de parfum, Body Splash, Decant) van en la migración repetible `db/demo/R__datos_demo.sql`, que solo se carga con el perfil `dev` (D-010, D-020).
-Las tablas de pedidos, pagos y credenciales van en su propia migración en la Etapa 12 (ver "SQL de pedidos y pagos"): cada etapa agrega su migración y el historial de Flyway muestra cómo creció el esquema.
+Las tablas de pedidos, pagos y credenciales van en su propia migración en la Etapa 12 (ver "SQL de pedidos y pagos"): cada etapa agrega su migración y el historial de Flyway muestra cómo creció el esquema. Este SQL es el de la V1 tal como se aplicó: la V2 quitó `comportamiento_sin_stock` (D-036).
 
 ```sql
 CREATE TABLE perfumerias (
@@ -426,4 +423,4 @@ CREATE TABLE pagos (
 ```
 
 ## Fuera del modelo en el MVP
-Variantes de un perfume (D-007), notas olfativas normalizadas, varias imágenes por producto, más roles, horarios y dominios propios. Cuentas de cliente, costo de envío calculado, reserva de stock al crear el pedido (D-017), pedidos de WhatsApp guardados en la base (D-016) y conexión con Mercado Pago por OAuth (D-018). Ver "Segunda versión" en docs/roadmap.md.
+Variantes de un perfume (D-007), notas olfativas normalizadas, varias imágenes por producto, más roles, horarios y dominios propios. Cuentas de cliente, costo de envío calculado, reserva de stock al crear el pedido (D-017), consulta y pedido por WhatsApp (D-036) y conexión con Mercado Pago por OAuth (D-018). Ver "Segunda versión" en docs/roadmap.md.

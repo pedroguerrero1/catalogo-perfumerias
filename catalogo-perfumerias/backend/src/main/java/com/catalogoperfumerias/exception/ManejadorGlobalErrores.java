@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.LinkedHashMap;
@@ -47,6 +49,23 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictoException.class)
     public ProblemDetail manejarConflicto(ConflictoException ex) {
         return problema(HttpStatus.CONFLICT, "Conflicto con los datos existentes", ex.getMessage());
+    }
+
+    /** El archivo subido no es una imagen aceptada (D-003). */
+    @ExceptionHandler(ImagenInvalidaException.class)
+    public ProblemDetail manejarImagenInvalida(ImagenInvalidaException ex) {
+        return problema(HttpStatus.BAD_REQUEST, "Imagen inválida", ex.getMessage());
+    }
+
+    /**
+     * Cloudinary falló: 502, porque la petición era válida y falló el servicio del que dependemos.
+     * Se loguea como error: puede ser una caída de Cloudinary o una CLOUDINARY_URL mal configurada.
+     */
+    @ExceptionHandler(ServicioImagenesException.class)
+    public ProblemDetail manejarServicioImagenes(ServicioImagenesException ex) {
+        log.error("Falló el servicio de imágenes", ex);
+        return problema(HttpStatus.BAD_GATEWAY, "Servicio de imágenes no disponible",
+                "No se pudo guardar la imagen. Intentá de nuevo en unos minutos");
     }
 
     /**
@@ -155,6 +174,29 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
                                                                   WebRequest request) {
         return ResponseEntity.badRequest().body(problema(HttpStatus.BAD_REQUEST, "Cuerpo de la petición inválido",
                 "El cuerpo no es un JSON válido o tiene un valor con un formato incorrecto"));
+    }
+
+    /**
+     * Archivo más grande que spring.servlet.multipart.max-file-size (5 MB, D-003). Spring lo rechaza al leer
+     * la petición, antes del controller; la clase base ya responde 413, acá se cambia el mensaje.
+     */
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+                                                                          HttpHeaders headers,
+                                                                          HttpStatusCode status,
+                                                                          WebRequest request) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(problema(HttpStatus.CONTENT_TOO_LARGE,
+                "Archivo demasiado grande", "La imagen no puede superar los 5 MB"));
+    }
+
+    /** Un multipart sin la parte que espera el controller, como subir una imagen sin elegir el archivo. */
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestPart(MissingServletRequestPartException ex,
+                                                                     HttpHeaders headers,
+                                                                     HttpStatusCode status,
+                                                                     WebRequest request) {
+        return ResponseEntity.badRequest().body(problema(HttpStatus.BAD_REQUEST, "Falta el archivo",
+                "Elegí una imagen para subir"));
     }
 
     private static ProblemDetail problema(HttpStatus status, String titulo, String detalle) {

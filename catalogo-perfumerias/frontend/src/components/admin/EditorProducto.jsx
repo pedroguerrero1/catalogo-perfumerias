@@ -7,6 +7,8 @@ import { useSesion } from "@/context/SesionContext";
 import { useDatosPanel } from "@/hooks/useDatosPanel";
 import { RUTAS_PANEL } from "@/services/recursosPanelService";
 import { actualizarProducto, crearProducto, eliminarProducto, rutaProducto } from "@/services/productosPanelService";
+import { rutaImagenProducto } from "@/services/imagenesPanelService";
+import CampoImagen from "./CampoImagen";
 import FormularioProducto from "./FormularioProducto";
 import estilos from "./EditorProducto.module.css";
 
@@ -96,6 +98,20 @@ export default function EditorProducto({ id = null, recienCreado = false }) {
           Para cargar productos primero necesitás al menos una <Link href="/admin/marcas">marca</Link>, una{" "}
           <Link href="/admin/categorias">categoría</Link> y un <Link href="/admin/tipos-producto">tipo de producto</Link>.
         </p>
+      )}
+
+      {/* La foto necesita el id: al crear, se sube después (la página pasa a la edición al guardar). */}
+      {id !== null && producto.datos && (
+        <CampoImagen
+          etiqueta="Foto"
+          urlInicial={producto.datos.imagenUrl}
+          ruta={rutaImagenProducto(id)}
+          campoUrl="imagenUrl"
+          ayuda="JPG, PNG o WEBP de hasta 5 MB. Se guarda al elegirla; en el catálogo se ve recortada al cuadrado."
+        />
+      )}
+      {id === null && listo && !faltanOpciones && (
+        <p className={estilos.suave}>La foto se sube después de crear el producto.</p>
       )}
 
       {listo && !faltanOpciones && (

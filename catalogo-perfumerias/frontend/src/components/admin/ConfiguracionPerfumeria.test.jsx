@@ -17,7 +17,6 @@ const CONFIGURACION = {
   instagram: null,
   direccion: null,
   emailContacto: "contacto@lumiere.test",
-  comportamientoSinStock: "DESHABILITAR_BOTON",
   seoTitulo: null,
   seoDescripcion: null,
 };
@@ -38,7 +37,20 @@ async function guardar() {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" })));
 }
 
+// La pantalla tiene dos avisos: el de la página y el del recuadro de la imagen (CampoImagen, un fieldset).
+const avisoDeLaPagina = () => screen.getAllByRole("status").find((aviso) => !aviso.closest("fieldset"));
+
 describe("ConfiguracionPerfumeria", () => {
+  it("ofrece el logo aparte del formulario, en la ruta del logo de la perfumería del usuario", async () => {
+    const llamar = apiFalsa();
+    await renderPantalla();
+
+    expect(screen.getByRole("group", { name: "Logo" })).toBeTruthy();
+    const logo = new File(["x"], "logo.png", { type: "image/png" });
+    await act(async () => fireEvent.change(screen.getByLabelText("Subir imagen"), { target: { files: [logo] } }));
+    expect(llamar).toHaveBeenCalledWith("/api/admin/perfumeria/logo", expect.objectContaining({ metodo: "POST" }));
+  });
+
   it("carga la configuración en el formulario, con los vacíos como campos vacíos", async () => {
     apiFalsa();
 
@@ -47,7 +59,6 @@ describe("ConfiguracionPerfumeria", () => {
     expect(screen.getByLabelText("Nombre").value).toBe("Perfumería Lumière");
     expect(screen.getByLabelText("WhatsApp").value).toBe("5491122334455");
     expect(screen.getByLabelText("Instagram").value).toBe("");
-    expect(screen.getByLabelText("Productos sin stock").value).toBe("DESHABILITAR_BOTON");
     expect(screen.getByRole("link", { name: "Ver catálogo" }).getAttribute("href")).toBe("/lumiere");
   });
 
@@ -68,12 +79,11 @@ describe("ConfiguracionPerfumeria", () => {
         instagram: "lumiere.perfumes",
         direccion: "",
         emailContacto: "contacto@lumiere.test",
-        comportamientoSinStock: "DESHABILITAR_BOTON",
         seoTitulo: "",
         seoDescripcion: "",
       },
     });
-    expect(screen.getByRole("status").textContent).toBe("Cambios guardados.");
+    expect(avisoDeLaPagina().textContent).toBe("Cambios guardados.");
   });
 
   it("elegir en el selector de color escribe el color en el campo", async () => {
@@ -101,7 +111,7 @@ describe("ConfiguracionPerfumeria", () => {
     const whatsapp = screen.getByLabelText("WhatsApp");
     expect(whatsapp.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("El WhatsApp tiene que tener solo números, con código de país")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe("");
+    expect(avisoDeLaPagina().textContent).toBe("");
   });
 
   it("si la carga falla muestra el error y no el formulario", async () => {

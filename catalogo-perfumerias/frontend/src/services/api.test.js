@@ -93,6 +93,18 @@ describe("llamarApi", () => {
       expect(opciones.body).toBe('{"nombre":"Dior"}');
     });
 
+    it("un FormData se manda tal cual y sin Content-Type, para que el navegador ponga el de multipart", async () => {
+      fetchFalso.mockResolvedValue(respuestaJson({ id: 1 }));
+      const formulario = new FormData();
+      formulario.append("archivo", new Blob(["imagen"], { type: "image/png" }), "logo.png");
+
+      await llamarApi("/api/admin/perfumeria/logo", { metodo: "POST", cuerpo: formulario });
+
+      const opciones = fetchFalso.mock.calls[0][1];
+      expect(opciones.body).toBe(formulario);
+      expect(opciones.headers["Content-Type"]).toBeUndefined();
+    });
+
     it("con token agrega el header Authorization", async () => {
       fetchFalso.mockResolvedValue(respuestaJson([]));
 

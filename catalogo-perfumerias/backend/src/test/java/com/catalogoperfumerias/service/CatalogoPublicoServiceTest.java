@@ -52,7 +52,8 @@ class CatalogoPublicoServiceTest {
     @BeforeEach
     void setUp() {
         // PerfumeriaService real sobre el repositorio mockeado: los 404 de perfumería prueban la regla de verdad.
-        PerfumeriaService perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper());
+        // Solo se usa la búsqueda por slug: imágenes y eventos no intervienen.
+        PerfumeriaService perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper(), null, null);
         catalogoPublicoService = new CatalogoPublicoService(perfumeriaService, categoriaRepository,
                 marcaRepository, new CategoriaMapper(), new MarcaMapper());
     }

@@ -17,6 +17,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,8 +29,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
@@ -121,6 +124,27 @@ public class ProductoController {
                                              @Valid @RequestBody ActivoRequestDTO request,
                                              @AuthenticationPrincipal UsuarioActual usuario) {
         return productoService.cambiarActivo(id, request, usuario.perfumeriaId());
+    }
+
+    /**
+     * Sube o reemplaza la imagen (D-003): multipart/form-data con el archivo en la parte "archivo".
+     * JPG, PNG o WEBP de hasta 5 MB. Devuelve el producto con la URL nueva.
+     */
+    @PostMapping(path = "/{id}/imagen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ApiResponse(responseCode = "200", description = "Imagen guardada. La anterior se borra de Cloudinary")
+    @ApiResponse(responseCode = "400", description = "Sin archivo, o no es JPG, PNG ni WEBP")
+    @ApiResponse(responseCode = "404", description = "El producto no existe o es de otra perfumería (D-013)")
+    @ApiResponse(responseCode = "413", description = "La imagen supera los 5 MB")
+    @ApiResponse(responseCode = "502", description = "Cloudinary no pudo guardar la imagen")
+    public ProductoResponseDTO cambiarImagen(@PathVariable Long id,
+                                             @RequestPart("archivo") MultipartFile archivo,
+                                             @AuthenticationPrincipal UsuarioActual usuario) {
+        return productoService.cambiarImagen(id, archivo, usuario.perfumeriaId());
+    }
+
+    @DeleteMapping("/{id}/imagen")
+    public ProductoResponseDTO quitarImagen(@PathVariable Long id, @AuthenticationPrincipal UsuarioActual usuario) {
+        return productoService.quitarImagen(id, usuario.perfumeriaId());
     }
 
     @DeleteMapping("/{id}")

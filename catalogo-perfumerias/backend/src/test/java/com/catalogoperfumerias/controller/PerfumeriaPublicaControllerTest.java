@@ -1,7 +1,6 @@
 package com.catalogoperfumerias.controller;
 
 import com.catalogoperfumerias.dto.PerfumeriaPublicaResponseDTO;
-import com.catalogoperfumerias.entity.ComportamientoSinStock;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.security.SeguridadDePrueba;
 import com.catalogoperfumerias.service.PerfumeriaService;
@@ -34,7 +33,7 @@ class PerfumeriaPublicaControllerTest {
         given(perfumeriaService.obtenerPublica("lumiere")).willReturn(new PerfumeriaPublicaResponseDTO(
                 "lumiere", "Lumière", "Perfumes importados", null, "#1A2B3C", "5491122334455",
                 "lumiere.perfumes", "Av. Siempre Viva 742", "hola@lumiere.test",
-                ComportamientoSinStock.DESHABILITAR_BOTON, "Lumière", "Perfumes importados"));
+                "Lumière", "Perfumes importados"));
 
         mockMvc.perform(get("/api/publico/lumiere"))
                 .andExpect(status().isOk())

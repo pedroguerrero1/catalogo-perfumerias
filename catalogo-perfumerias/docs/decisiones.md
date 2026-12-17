@@ -64,6 +64,15 @@ Formato:
   2. El backend valida tipo (jpg, png, webp) y tamaño (máximo 5 MB) y lo sube con la clave secreta (variable de entorno).
   3. Guarda `imagen_url` e `imagen_id`; si había una imagen anterior, la borra de Cloudinary.
   4. El frontend pide la imagen con transformación en la URL, por ejemplo `c_fill,ar_1:1,w_600,f_auto,q_auto`.
+  - Implementación (Etapa 11): `ImagenService` es lo único que conoce el SDK; `CloudinaryConfig` arma el cliente desde `CLOUDINARY_URL` (obligatoria, como `JWT_SECRETO`) con URLs https.
+  - El formato se valida por los primeros bytes del archivo (JPG, PNG o WEBP), no por el Content-Type ni la extensión, que los elige quien sube. Cloudinary vuelve a filtrar con `allowed_formats`.
+  - El límite de 5 MB lo aplica Spring (`spring.servlet.multipart.max-file-size`): el archivo se rechaza con 413 antes del controller. Formato inválido o archivo vacío → 400; Cloudinary caído o mal configurado → 502, con la causa solo en el log.
+  - Cada perfumería tiene su carpeta: `perfumerias/{id}/productos` y `perfumerias/{id}/logo`.
+  - Si borrar la imagen anterior falla, se loguea y la operación sigue: la base ya quedó bien, y una imagen huérfana en Cloudinary no rompe nada.
+  - La imagen reemplazada, quitada o de un producto eliminado se borra después del commit: el service publica `ImagenDescartada` y `ImagenService` la atiende con `@TransactionalEventListener(AFTER_COMMIT)`. Si se borrara antes y la base fallara, el producto apuntaría a una imagen inexistente; con rollback no se borra nada. El caso inverso (se subió la nueva y la base falló) deja una huérfana, que no rompe nada.
+  - Endpoints: `POST /api/admin/productos/{id}/imagen` (multipart, parte `archivo`) y `DELETE` en la misma ruta; los dos devuelven el producto. El producto se busca antes de subir: uno de otra perfumería da 404 sin tocar Cloudinary.
+  - Panel: `CampoImagen` sube apenas se elige el archivo (otro endpoint, fuera del botón "Guardar" del formulario), con vista previa recortada como en el catálogo. Revisa los 5 MB antes de subir solo para no hacer esperar al admin; el backend decide. `llamarApi` manda un `FormData` sin `Content-Type`, así el navegador pone el de multipart con su separador. La foto de un producto se sube después de crearlo, porque la ruta necesita su id.
+  - El logo sigue el mismo flujo en `POST` y `DELETE /api/admin/perfumeria/logo`, sin id en la ruta: siempre es el de la perfumería del usuario (D-021). Devuelven la configuración.
 - **Por qué**: las transformaciones por URL resuelven la proporción uniforme y la optimización sin código propio. Subir a través del backend mantiene la clave secreta en el servidor. La subida directa desde el navegador con firma queda para más adelante.
 
 ## D-004 — Cómo se identifica la perfumería en el catálogo público
@@ -161,24 +170,22 @@ Formato:
 - **Por qué**: una URL que cambia rompe enlaces compartidos y resultados de Google; las redirecciones 301 quedan para la segunda versión.
 
 ## D-015 — Convenciones de la base de datos
-- **Estado**: decidida (Etapa 3)
+- **Estado**: decidida (Etapa 3). D-036 quitó el comportamiento sin stock
 - **Decisión**:
-  - Enums (género, rol, comportamiento sin stock) como `VARCHAR` + `CHECK`, mapeados con `@Enumerated(EnumType.STRING)`.
+  - Enums (género, rol) como `VARCHAR` + `CHECK`, mapeados con `@Enumerated(EnumType.STRING)`.
   - Precio en `DECIMAL(12,2)`, sin columna de moneda.
   - Collation `utf8mb4_0900_ai_ci`.
   - Todas las FK con `ON DELETE RESTRICT`.
   - Email de usuario único en todo el sistema.
-  - Comportamiento sin stock configurable por perfumería: `DESHABILITAR_BOTON` (default) o `MOSTRAR_BOTON`.
 - **Por qué**:
   - El `ENUM` nativo de MySQL exige `ALTER TABLE` para sumar valores, y `ORDINAL` se rompe si cambia el orden del enum en Java.
   - `DOUBLE` redondea mal el dinero.
   - `ai_ci` hace que la búsqueda y la unicidad no distingan tildes ni mayúsculas ("cafe" = "Café", "Dior" = "dior").
   - `RESTRICT` es la última barrera si el service no detecta el 409 de D-009.
   - El login recibe solo email y contraseña, así que el email tiene que identificar a un único usuario.
-  - Por defecto el botón se deshabilita sin stock para concentrar las consultas en lo que se puede vender; queda configurable porque otra perfumería puede preferir recibirlas igual.
 
 ## D-016 — Carrito, pedidos y pagos online con Mercado Pago
-- **Estado**: decidida (antes de la Etapa 4)
+- **Estado**: decidida (antes de la Etapa 4). D-036 quitó el pedido por WhatsApp desde el carrito
 - **Contexto**: el proyecto tiene su primer cliente real: una perfumería con un catálogo en Firebase y venta por WhatsApp, que quiere carrito y pago online. Muchos de sus clientes son de la zona y compran por WhatsApp; los envíos se coordinan con cada cliente.
 - **Alternativas**:
   1. *Integración de pago*: Checkout Pro (redirige a Mercado Pago) o Checkout API/Bricks (formulario de tarjeta en el sitio). Checkout API da más control visual, pero los datos de tarjeta pasan por el sitio y aumenta la responsabilidad de seguridad.
@@ -189,9 +196,9 @@ Formato:
   - Carrito en el navegador. Al confirmar, el backend recibe solo `productoId` + `cantidad`, toma precios y stock de la base y crea el pedido.
   - Compra sin cuenta: nombre, email, teléfono, retiro o envío y dirección quedan en el pedido. El envío no se cobra en el sitio: se coordina por WhatsApp.
   - El pedido vence a los 30 minutos sin pago.
-  - Conviven los dos canales: el carrito tiene "Pagar con Mercado Pago" y "Enviar pedido por WhatsApp". El de WhatsApp arma un mensaje y no guarda nada ni toca el stock, como el sitio actual. Si la perfumería no tiene Mercado Pago configurado, solo aparece WhatsApp.
+  - Un solo canal: el carrito se paga con Mercado Pago. Sin Mercado Pago configurado no se muestran los botones de compra (D-036).
   - El pedido se marca pagado solo por el webhook, consultando el pago a la API de Mercado Pago; el webhook es idempotente (`mp_pago_id` único + transición de estado con el pedido bloqueado).
-- **Por qué**: Checkout Pro deja los datos de tarjeta fuera del sistema y es lo más simple de integrar y explicar. El carrito en el navegador evita una tabla que no resuelve nada, y recalcular en el backend cierra la puerta a precios manipulados. Mantener WhatsApp conserva el canal que hoy le funciona al cliente con la gente de la zona. Se excluye el efectivo porque se acredita horas o días después, cuando el pedido ya venció.
+- **Por qué**: Checkout Pro deja los datos de tarjeta fuera del sistema y es lo más simple de integrar y explicar. El carrito en el navegador evita una tabla que no resuelve nada, y recalcular en el backend cierra la puerta a precios manipulados. Se excluye el efectivo porque se acredita horas o días después, cuando el pedido ya venció.
 
 ## D-017 — Stock por cantidad y descuento al confirmar el pago
 - **Estado**: decidida (antes de la Etapa 4). Reemplaza a D-006.
@@ -456,3 +463,34 @@ Formato:
   - Eliminar pide confirmación con `window.confirm`: nativo, accesible y sin componente propio. Los avisos de éxito van en una región `role="status"` que siempre está en la página, así el lector de pantalla los anuncia.
   - El menú del panel (`MenuPanel`) marca la sección actual con `aria-current` (`page` en la página exacta, `true` dentro de la sección), que leen los lectores de pantalla y usa el CSS.
 - **Por qué**: son treinta líneas que se leen enteras y se prueban con `renderHook`, sin dependencias nuevas. La caché y los reintentos de una librería no hacen falta: el panel siempre muestra datos frescos (D-001) y lo usa una persona a la vez. Si el panel crece mucho, el hook se puede reemplazar por una librería sin tocar las pantallas, porque devuelven lo mismo.
+
+## D-036 — Sin consulta ni pedido por WhatsApp: el catálogo empuja a comprar
+- **Estado**: decidida (Etapa 11). Reemplaza el botón "Consultar por WhatsApp" de la spec, la opción de comportamiento sin stock (D-015) y el pedido por WhatsApp desde el carrito (D-016).
+- **Contexto**: la spec tenía un botón "Consultar por WhatsApp" en cada producto, con una opción por perfumería para su comportamiento sin stock, y un carrito con dos salidas: Mercado Pago o un mensaje por WhatsApp. Con pago online, cada producto quedaba con dos llamados a la acción que compiten.
+- **Alternativas**:
+  1. Mantener todo como estaba: consulta por producto y las dos salidas del carrito.
+  2. Sacar solo la consulta por producto y dejar el pedido por WhatsApp en el carrito.
+  3. Sacar los dos: el catálogo solo tiene "Comprar" y "Agregar al carrito", y se paga con Mercado Pago.
+- **Decisión**: opción 3.
+  - Cada producto muestra "Comprar" (agrega y va directo al checkout) y "Agregar al carrito" (agrega y deja seguir mirando). Se construyen en la Etapa 12.
+  - Se quita `comportamiento_sin_stock` con una migración nueva (`V2__quita_comportamiento_sin_stock.sql`), no editando la V1 (D-019): también sale del enum, la entidad, los DTOs y la pantalla de configuración. Un producto sin stock muestra "Sin stock" y no se puede comprar.
+  - El número de WhatsApp de la perfumería se queda: lo usa "Coordinar entrega por WhatsApp" después de pagar (el envío se coordina por fuera del sitio, D-016).
+  - Si la perfumería no tiene Mercado Pago configurado y activo, el catálogo no muestra los botones de compra y funciona como vitrina.
+- **Por qué**: un solo camino de compra es más claro para el comprador y deja cada venta registrada como pedido, con su stock descontado. Una opción del panel que ya no decide nada confunde al admin, así que se borra en vez de dejarla sin uso. La consulta y el pedido por WhatsApp se pueden volver a sumar más adelante si algún cliente los pide (ver "Segunda versión" en roadmap.md).
+
+## D-037 — Imágenes del catálogo: `<img>` con transformaciones de Cloudinary
+- **Estado**: decidida (Etapa 11)
+- **Contexto**: la API devuelve la URL de la imagen original (D-003). El catálogo tiene que mostrarla cuadrada, liviana y del tamaño justo para cada pantalla, sin saltos en la grilla mientras carga.
+- **Alternativas**:
+  1. `next/image`: optimiza en el servidor de Next (achica y convierte a WEBP/AVIF). Exige declarar los dominios permitidos y repite el trabajo que Cloudinary ya hace, con un servidor más en el medio.
+  2. `next/image` con un `loader` de Cloudinary: deja el trabajo en Cloudinary, pero suma configuración para lo mismo que hace un `srcSet` escrito a mano.
+  3. `<img>` común con la transformación en la URL y `srcSet`.
+- **Decisión**: opción 3.
+  - `utils/imagenes.js` inserta la transformación después de `/image/upload/`. Una URL que no es de Cloudinary se usa tal cual.
+  - Fotos de producto: `c_fill,g_auto,ar_1:1,f_auto,q_auto` con varios anchos en `srcSet` y un `sizes` que sigue a la grilla (2, 3 o 4 columnas). `g_auto` recorta alrededor de lo importante de la foto, no del centro.
+  - `FotoProducto` es el único componente con la foto: diferida (`loading="lazy"`) en la grilla, prioritaria (`eager` + `fetchPriority="high"`) en el detalle, donde es lo más grande de la página (LCP). Sin foto muestra el recuadro con la marca en el mismo lugar.
+  - Texto alternativo: el nombre completo en el detalle; vacío en la tarjeta y en el logo, porque el nombre ya está escrito al lado y el lector de pantalla lo leería dos veces.
+  - Logo del encabezado: `c_fit` (sin recortar) a 40 px de alto, pidiendo el doble para pantallas de alta densidad. Va junto al nombre, no en su lugar: hay logos que son solo un símbolo.
+  - Open Graph: 1200 × 630 en JPG con `c_pad` sobre blanco, el tamaño que muestran WhatsApp y las redes; algunos de esos servicios no leen WEBP ni AVIF.
+  - La regla de lint `@next/next/no-img-element` se desactiva línea por línea, con el motivo, solo en esos dos `<img>`.
+- **Por qué**: Cloudinary ya resuelve recorte, tamaño, formato y CDN desde la URL; pasar además por el optimizador de Next sería hacerlo dos veces. Un `srcSet` explícito se lee y se prueba sin configuración.

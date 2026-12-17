@@ -1,7 +1,5 @@
 package com.catalogoperfumerias.dto;
 
-import com.catalogoperfumerias.entity.ComportamientoSinStock;
-
 /** Configuración para el panel: los valores tal como están guardados, para editarlos. */
 public record PerfumeriaConfiguracionResponseDTO(
         Long id,
@@ -14,7 +12,6 @@ public record PerfumeriaConfiguracionResponseDTO(
         String instagram,
         String direccion,
         String emailContacto,
-        ComportamientoSinStock comportamientoSinStock,
         String seoTitulo,
         String seoDescripcion
 ) {

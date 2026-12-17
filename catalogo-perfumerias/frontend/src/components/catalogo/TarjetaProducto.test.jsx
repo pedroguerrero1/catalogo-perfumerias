@@ -37,6 +37,32 @@ describe("TarjetaProducto", () => {
     expect(screen.queryByText("Sin stock")).toBeNull();
   });
 
+  it("con foto la pide en el tamaño de la grilla, diferida y sin repetir el nombre como texto alternativo", () => {
+    const { container } = render(
+      <TarjetaProducto
+        producto={producto({
+          imagenUrl: "https://res.cloudinary.com/nube/image/upload/v1/perfumerias/1/productos/abc.jpg",
+        })}
+        slugPerfumeria="lumiere"
+      />,
+    );
+
+    const foto = container.querySelector("img");
+    expect(foto.getAttribute("alt")).toBe("");
+    expect(foto.getAttribute("loading")).toBe("lazy");
+    expect(foto.getAttribute("src")).toBe(
+      "https://res.cloudinary.com/nube/image/upload/c_fill,g_auto,ar_1:1,f_auto,q_auto,w_300/v1/perfumerias/1/productos/abc.jpg",
+    );
+    expect(foto.getAttribute("srcset")).toContain("w_600");
+  });
+
+  it("sin foto muestra la marca en el lugar de la imagen", () => {
+    const { container } = render(<TarjetaProducto producto={producto({ imagenUrl: null })} slugPerfumeria="lumiere" />);
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getAllByText("Dior")).toHaveLength(2); // el recuadro y la línea de la marca
+  });
+
   it("un producto sin stock lo dice claramente", () => {
     render(<TarjetaProducto producto={producto({ disponible: false })} slugPerfumeria="lumiere" />);
 

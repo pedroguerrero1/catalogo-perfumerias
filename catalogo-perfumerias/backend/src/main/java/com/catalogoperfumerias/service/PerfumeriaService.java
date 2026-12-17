@@ -7,8 +7,12 @@ import com.catalogoperfumerias.entity.Perfumeria;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.PerfumeriaMapper;
 import com.catalogoperfumerias.repository.PerfumeriaRepository;
+import com.catalogoperfumerias.service.ImagenService.ImagenDescartada;
+import com.catalogoperfumerias.service.ImagenService.ImagenSubida;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Configuración de la perfumería en el panel y sus datos públicos para el catálogo.
@@ -17,12 +21,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PerfumeriaService {
 
+    /** Carpeta del logo dentro de la de la perfumería en Cloudinary. */
+    static final String CARPETA_LOGO = "logo";
+
     private final PerfumeriaRepository perfumeriaRepository;
     private final PerfumeriaMapper perfumeriaMapper;
+    private final ImagenService imagenService;
+    private final ApplicationEventPublisher eventos;
 
-    public PerfumeriaService(PerfumeriaRepository perfumeriaRepository, PerfumeriaMapper perfumeriaMapper) {
+    public PerfumeriaService(PerfumeriaRepository perfumeriaRepository,
+                             PerfumeriaMapper perfumeriaMapper,
+                             ImagenService imagenService,
+                             ApplicationEventPublisher eventos) {
         this.perfumeriaRepository = perfumeriaRepository;
         this.perfumeriaMapper = perfumeriaMapper;
+        this.imagenService = imagenService;
+        this.eventos = eventos;
     }
 
     /** Panel: la perfumería del usuario autenticado (D-021). */
@@ -39,6 +53,31 @@ public class PerfumeriaService {
         return perfumeriaMapper.aConfiguracion(perfumeria);
     }
 
+    /**
+     * Sube el logo y reemplaza el anterior, que se borra de Cloudinary cuando se confirma la transacción
+     * (mismo flujo que la imagen de un producto, D-003). Siempre el de la perfumería del usuario (D-021).
+     */
+    @Transactional
+    public PerfumeriaConfiguracionResponseDTO cambiarLogo(MultipartFile archivo, Long perfumeriaId) {
+        Perfumeria perfumeria = buscar(perfumeriaId);
+        String anterior = perfumeria.getLogoId();
+        ImagenSubida subida = imagenService.subir(archivo, perfumeriaId, CARPETA_LOGO);
+        perfumeria.setLogoUrl(subida.url());
+        perfumeria.setLogoId(subida.id());
+        descartarImagen(anterior);
+        return perfumeriaMapper.aConfiguracion(perfumeria);
+    }
+
+    /** Sin logo, el catálogo muestra el nombre. Quitarlo dos veces no es un error. */
+    @Transactional
+    public PerfumeriaConfiguracionResponseDTO quitarLogo(Long perfumeriaId) {
+        Perfumeria perfumeria = buscar(perfumeriaId);
+        descartarImagen(perfumeria.getLogoId());
+        perfumeria.setLogoUrl(null);
+        perfumeria.setLogoId(null);
+        return perfumeriaMapper.aConfiguracion(perfumeria);
+    }
+
     /** Catálogo público (D-004): inexistente o inactiva dan el mismo 404. */
     @Transactional(readOnly = true)
     public PerfumeriaPublicaResponseDTO obtenerPublica(String slug) {
@@ -52,6 +91,13 @@ public class PerfumeriaService {
     @Transactional(readOnly = true)
     public Long obtenerIdPublico(String slug) {
         return buscarPublica(slug).getId();
+    }
+
+    /** ImagenService la borra recién cuando se confirma la transacción (ImagenService.alDescartarse). */
+    private void descartarImagen(String imagenId) {
+        if (imagenId != null) {
+            eventos.publishEvent(new ImagenDescartada(imagenId));
+        }
     }
 
     /** Qué perfumería se ve en el catálogo se decide solo acá: existe y está activa. */

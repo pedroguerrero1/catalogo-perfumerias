@@ -1,0 +1,116 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: var(--espacio-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.campo legend {
+  padding-inline: var(--espacio-2);
+  font-weight: 600;
+}
+
+/* Celulares: imagen arriba y acciones abajo; desde 40rem, lado a lado. */
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.vistaPrevia {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+/* Mismo recorte cuadrado que en el catálogo: el admin ve la foto como la va a ver el cliente. */
+.cuadrada {
+  width: 10rem;
+  aspect-ratio: 1 / 1;
+}
+
+.cuadrada img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.logo {
+  width: 12rem;
+  height: 5rem;
+  padding: var(--espacio-2);
+}
+
+.logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.acciones {
+  position: relative; /* referencia del input oculto */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2) var(--espacio-3);
+}
+
+/* El input queda oculto a la vista pero sigue siendo el control real: se enfoca con el teclado y el
+   lector de pantalla lo anuncia con el texto del label, que es lo que se ve como botón. */
+.archivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.acciones:has(.archivo:focus-visible) .elegir {
+  outline: 2px solid var(--color-principal);
+  outline-offset: 2px;
+}
+
+.elegir[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ayuda {
+  flex-basis: 100%;
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+.exito:empty {
+  display: none;
+}
+
+.exito {
+  color: var(--color-texto-suave);
+  font-size: 0.9375rem;
+}
+
+.error {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 40rem) {
+  .contenido {
+    flex-direction: row;
+    align-items: center;
+  }
+}

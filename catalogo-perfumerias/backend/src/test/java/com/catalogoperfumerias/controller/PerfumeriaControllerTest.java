@@ -10,15 +10,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -189,6 +193,52 @@ class PerfumeriaControllerTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(perfumeriaService);
+    }
+
+    @Nested
+    class Logo {
+
+        private final MockMultipartFile logo = new MockMultipartFile("archivo", "logo.png", "image/png",
+                new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+
+        @Test
+        void subirResponde200ConLaConfiguracionDeLaPerfumeriaDelUsuario() throws Exception {
+            given(perfumeriaService.cambiarLogo(any(), eq(PERFUMERIA_ID))).willReturn(configuracion());
+
+            mockMvc.perform(multipart(URL + "/logo").file(logo).with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.slug").value("lumiere"));
+
+            verify(perfumeriaService).cambiarLogo(any(), eq(PERFUMERIA_ID));
+        }
+
+        @Test
+        void sinLaParteArchivoResponde400SinLlamarAlService() throws Exception {
+            MockMultipartFile otraParte = new MockMultipartFile("logo", "logo.png", "image/png", new byte[]{1});
+
+            mockMvc.perform(multipart(URL + "/logo").file(otraParte).with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Elegí una imagen para subir"));
+
+            verifyNoInteractions(perfumeriaService);
+        }
+
+        @Test
+        void quitarResponde200ConLaConfiguracion() throws Exception {
+            given(perfumeriaService.quitarLogo(PERFUMERIA_ID)).willReturn(configuracion());
+
+            mockMvc.perform(delete(URL + "/logo").with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.logoUrl").isEmpty());
+        }
+
+        @Test
+        void sinAutenticarNoPuedeSubirUnLogo() throws Exception {
+            mockMvc.perform(multipart(URL + "/logo").file(logo))
+                    .andExpect(status().isUnauthorized());
+
+            verifyNoInteractions(perfumeriaService);
+        }
     }
 
     @Test

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Configuración de la perfumería que edita su admin. Largos y formatos de modelo-datos.md.
- * No trae slug (fijo, D-004), ni activa (las perfumerías se dan de alta por script, D-010), ni logo (Etapa 11).
+ * No trae slug (fijo, D-004), ni activa (las perfumerías se dan de alta por script, D-010), ni logo (se sube aparte, en /api/admin/perfumeria/logo).
  * Los patrones aceptan "" para poder vaciar un campo opcional; el mapper lo guarda como null.
  */
 public record PerfumeriaConfiguracionRequestDTO(

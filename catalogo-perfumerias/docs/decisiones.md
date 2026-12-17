@@ -71,6 +71,7 @@ Formato:
   - Si borrar la imagen anterior falla, se loguea y la operación sigue: la base ya quedó bien, y una imagen huérfana en Cloudinary no rompe nada.
   - La imagen reemplazada, quitada o de un producto eliminado se borra después del commit: el service publica `ImagenDescartada` y `ImagenService` la atiende con `@TransactionalEventListener(AFTER_COMMIT)`. Si se borrara antes y la base fallara, el producto apuntaría a una imagen inexistente; con rollback no se borra nada. El caso inverso (se subió la nueva y la base falló) deja una huérfana, que no rompe nada.
   - Endpoints: `POST /api/admin/productos/{id}/imagen` (multipart, parte `archivo`) y `DELETE` en la misma ruta; los dos devuelven el producto. El producto se busca antes de subir: uno de otra perfumería da 404 sin tocar Cloudinary.
+  - El logo sigue el mismo flujo en `POST` y `DELETE /api/admin/perfumeria/logo`, sin id en la ruta: siempre es el de la perfumería del usuario (D-021). Devuelven la configuración.
 - **Por qué**: las transformaciones por URL resuelven la proporción uniforme y la optimización sin código propio. Subir a través del backend mantiene la clave secreta en el servidor. La subida directa desde el navegador con firma queda para más adelante.
 
 ## D-004 — Cómo se identifica la perfumería en el catálogo público

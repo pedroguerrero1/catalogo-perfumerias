@@ -4,24 +4,31 @@ import com.catalogoperfumerias.dto.PerfumeriaConfiguracionRequestDTO;
 import com.catalogoperfumerias.dto.PerfumeriaConfiguracionResponseDTO;
 import com.catalogoperfumerias.dto.PerfumeriaPublicaResponseDTO;
 import com.catalogoperfumerias.entity.Perfumeria;
+import com.catalogoperfumerias.exception.ImagenInvalidaException;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.PerfumeriaMapper;
 import com.catalogoperfumerias.repository.PerfumeriaRepository;
+import com.catalogoperfumerias.service.ImagenService.ImagenDescartada;
+import com.catalogoperfumerias.service.ImagenService.ImagenSubida;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** Tests unitarios de PerfumeriaService: repositorio mockeado, mapper real. */
@@ -34,11 +41,20 @@ class PerfumeriaServiceTest {
     @Mock
     private PerfumeriaRepository perfumeriaRepository;
 
+    @Mock
+    private ImagenService imagenService;
+
+    @Mock
+    private ApplicationEventPublisher eventos;
+
     private PerfumeriaService perfumeriaService;
+
+    private final MockMultipartFile logo = new MockMultipartFile("archivo", "logo.png", "image/png",
+            new byte[]{(byte) 0x89, 'P', 'N', 'G'});
 
     @BeforeEach
     void setUp() {
-        perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper());
+        perfumeriaService = new PerfumeriaService(perfumeriaRepository, new PerfumeriaMapper(), imagenService, eventos);
     }
 
     @Nested
@@ -91,6 +107,65 @@ class PerfumeriaServiceTest {
             assertThat(lumiere.getSlug()).isEqualTo("lumiere");
             assertThat(lumiere.isActiva()).isTrue();
             assertThat(lumiere.getLogoUrl()).isEqualTo("https://res.cloudinary.com/demo/logo.png");
+        }
+
+        @Test
+        void cambiarLogoLoSubeALaCarpetaLogoDeLaPerfumeriaDelUsuario() {
+            when(imagenService.subir(logo, PERFUMERIA_A, "logo"))
+                    .thenReturn(new ImagenSubida("https://res.cloudinary.com/logo-nuevo.png", "perfumerias/1/logo/nuevo"));
+
+            PerfumeriaConfiguracionResponseDTO respuesta = perfumeriaService.cambiarLogo(logo, PERFUMERIA_A);
+
+            assertThat(respuesta.logoUrl()).isEqualTo("https://res.cloudinary.com/logo-nuevo.png");
+            assertThat(lumiere.getLogoId()).isEqualTo("perfumerias/1/logo/nuevo");
+            // Solo la perfumería del usuario: nunca se busca otra.
+            verify(perfumeriaRepository, never()).findById(PERFUMERIA_B);
+            verifyNoInteractions(eventos); // no había logo anterior
+        }
+
+        @Test
+        void cambiarLogoDescartaElAnteriorParaBorrarloDespuesDelCommit() {
+            conLogo(lumiere);
+            when(imagenService.subir(logo, PERFUMERIA_A, "logo"))
+                    .thenReturn(new ImagenSubida("https://res.cloudinary.com/logo-nuevo.png", "perfumerias/1/logo/nuevo"));
+
+            perfumeriaService.cambiarLogo(logo, PERFUMERIA_A);
+
+            verify(eventos).publishEvent(new ImagenDescartada("perfumerias/1/logo/viejo"));
+            verify(imagenService, never()).borrar(any());
+        }
+
+        @Test
+        void siElLogoEsInvalidoNoCambiaNadaNiDescartaElAnterior() {
+            conLogo(lumiere);
+            when(imagenService.subir(logo, PERFUMERIA_A, "logo")).thenThrow(new ImagenInvalidaException("No es una imagen"));
+
+            assertThatThrownBy(() -> perfumeriaService.cambiarLogo(logo, PERFUMERIA_A))
+                    .isInstanceOf(ImagenInvalidaException.class);
+            assertThat(lumiere.getLogoId()).isEqualTo("perfumerias/1/logo/viejo");
+            verifyNoInteractions(eventos);
+        }
+
+        @Test
+        void quitarLogoLoVaciaYDescartaElAnterior() {
+            conLogo(lumiere);
+
+            PerfumeriaConfiguracionResponseDTO respuesta = perfumeriaService.quitarLogo(PERFUMERIA_A);
+
+            assertThat(respuesta.logoUrl()).isNull();
+            assertThat(lumiere.getLogoId()).isNull();
+            verify(eventos).publishEvent(new ImagenDescartada("perfumerias/1/logo/viejo"));
+        }
+
+        @Test
+        void quitarLogoSinLogoNoEsUnError() {
+            assertThat(perfumeriaService.quitarLogo(PERFUMERIA_A).logoUrl()).isNull();
+            verifyNoInteractions(eventos);
+        }
+
+        private void conLogo(Perfumeria perfumeria) {
+            perfumeria.setLogoUrl("https://res.cloudinary.com/logo-viejo.png");
+            perfumeria.setLogoId("perfumerias/1/logo/viejo");
         }
     }
 

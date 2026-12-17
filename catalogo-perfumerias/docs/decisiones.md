@@ -436,3 +436,19 @@ Formato:
   - La ruta fija `/api/publico/sitemap` le gana a `/api/publico/{slug}`: "sitemap" queda reservado como slug de perfumería, como "admin".
   - Una categoría sin productos activos sigue respondiendo 200 (su URL puede estar compartida, tarea 9.4), pero no va al sitemap ni al menú.
 - **Por qué**: una sola llamada barata en vez de una por página del catálogo, y las URLs del sitemap son exactamente las del canonical. Con cientos de productos por perfumería el límite de 50.000 URLs queda lejos; si se acerca, se pasa a la opción 3 con el mismo endpoint.
+
+## D-035 — Carga de datos en las pantallas del panel
+- **Estado**: decidida (Etapa 10)
+- **Contexto**: cada pantalla del panel (marcas, categorías, productos, configuración) pide datos a `/api/admin/**` desde el navegador con el token (D-030). Hay que mostrar carga y errores, volver a pedir después de crear o eliminar, y no mostrar una respuesta vieja que llega tarde (ej.: cambiar de página del listado rápido).
+- **Alternativas**:
+  1. Un `useEffect` + `useState` repetido en cada componente, como tenía `InicioPanel`. Mismo código copiado en seis pantallas, cada una con su forma de descartar respuestas viejas.
+  2. Una librería de datos (TanStack Query, SWR): caché, reintentos y recarga automática. Suma una dependencia para un panel que usa una sola persona por perfumería.
+  3. Un hook propio, `useDatosPanel(ruta)`, sobre `llamarApiConSesion`.
+- **Decisión**: opción 3.
+  - Devuelve `{ datos, error, cargando, recargar }`. `recargar()` vuelve a pedir la misma ruta (después de crear, editar o eliminar).
+  - Cada pedido se identifica con la ruta y un número de versión. Una respuesta que llega cuando la ruta ya cambió o el componente se desmontó se descarta.
+  - `cargando` se calcula (el último resultado guardado no es el del pedido actual) en vez de guardarse con un `setState` dentro del efecto, que el lint de React marca.
+  - Mientras se recarga o se pide otra página se siguen mostrando los datos anteriores: la pantalla no parpadea.
+  - El 401 no lo maneja el hook: lo resuelve la sesión, que cierra y manda al login (D-030).
+  - El menú del panel (`MenuPanel`) marca la sección actual con `aria-current` (`page` en la página exacta, `true` dentro de la sección), que leen los lectores de pantalla y usa el CSS.
+- **Por qué**: son treinta líneas que se leen enteras y se prueban con `renderHook`, sin dependencias nuevas. La caché y los reintentos de una librería no hacen falta: el panel siempre muestra datos frescos (D-001) y lo usa una persona a la vez. Si el panel crece mucho, el hook se puede reemplazar por una librería sin tocar las pantallas, porque devuelven lo mismo.

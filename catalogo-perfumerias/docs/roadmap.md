@@ -91,8 +91,15 @@ Consulta con JPA Specifications (D-031). Fuera de esta etapa: botón de WhatsApp
 - ✅ 9.8 Frontend: detalle de producto `/[slug]/productos/[producto]` con metadatos, canonical y Open Graph (D-033)
 - ✅ 9.9 `sitemap.xml` y `robots.txt`, con canonical en el inicio y las categorías (D-034)
 
-### ⬜ Etapa 10 — Panel administrativo
+### 🟡 Etapa 10 — Panel administrativo
 CRUD de productos, marcas y categorías; stock; configuración de la perfumería.
+Los endpoints del panel ya existen desde las etapas 5 a 7: esta etapa es del frontend. Cada pantalla carga sus datos con `useDatosPanel` (D-035).
+- ✅ 10.1 Base del panel: menú de secciones y hook `useDatosPanel` (D-035)
+- ⬜ 10.2 Marcas y tipos de producto: lista editable compartida y errores por campo
+- ⬜ 10.3 Categorías
+- ⬜ 10.4 Productos: listado paginado con orden y cambios rápidos de stock, precio y activo
+- ⬜ 10.5 Productos: formulario de crear y editar, y eliminar
+- ⬜ 10.6 Configuración de la perfumería
 
 ### ⬜ Etapa 11 — Imágenes y WhatsApp
 Servicio de imágenes, botón de WhatsApp configurable.

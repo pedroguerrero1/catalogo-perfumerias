@@ -1,0 +1,36 @@
+/* Mobile-first: en celulares el menú se desplaza de costado en vez de partirse en varias líneas. */
+.lista {
+  display: flex;
+  gap: var(--espacio-1);
+  margin: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.enlace {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem; /* área táctil de 44 px */
+  padding-inline: var(--espacio-3);
+  border-bottom: 2px solid transparent;
+  color: var(--color-texto-suave);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--transicion), border-color var(--transicion);
+}
+
+.enlace:hover {
+  color: var(--color-texto);
+}
+
+/* Hacia adentro: con overflow-x la lista recortaría un contorno de foco que sobresale. */
+.enlace:focus-visible {
+  outline-offset: -2px;
+}
+
+/* La sección actual se marca con el mismo atributo que leen los lectores de pantalla. */
+.enlace[aria-current] {
+  border-bottom-color: var(--color-principal);
+  color: var(--color-texto);
+  font-weight: 600;
+}

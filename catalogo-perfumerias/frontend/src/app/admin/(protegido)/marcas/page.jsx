@@ -10,7 +10,7 @@ export default function MarcasPage() {
       titulo="Marcas"
       rutaApi={RUTAS_PANEL.marcas}
       etiquetaNueva="Nueva marca"
-      largoMaximo={80}
+      largoNombre={80}
       textoVacio="Todavía no cargaste marcas."
     />
   );

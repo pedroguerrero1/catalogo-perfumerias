@@ -19,8 +19,19 @@
   border-color: var(--color-principal);
 }
 
+.multilinea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
 .entrada[aria-invalid] {
   border-color: var(--color-error);
+}
+
+.ayuda {
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .error {

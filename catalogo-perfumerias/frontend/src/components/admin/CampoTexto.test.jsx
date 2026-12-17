@@ -19,4 +19,13 @@ describe("CampoTexto", () => {
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(input.getAttribute("aria-describedby")).toBe(screen.getByText("El nombre es obligatorio").id);
   });
+
+  it("multilinea usa un textarea y la ayuda también describe el campo", () => {
+    render(<CampoTexto etiqueta="Descripción" multilinea ayuda="Se muestra en la página pública." error="Muy larga" />);
+
+    const campo = screen.getByLabelText("Descripción");
+    expect(campo.tagName).toBe("TEXTAREA");
+    const ids = [screen.getByText("Se muestra en la página pública.").id, screen.getByText("Muy larga").id];
+    expect(campo.getAttribute("aria-describedby")).toBe(ids.join(" "));
+  });
 });

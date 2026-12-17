@@ -28,7 +28,7 @@ async function renderLista() {
       titulo="Marcas"
       rutaApi={RUTA}
       etiquetaNueva="Nueva marca"
-      largoMaximo={80}
+      largoNombre={80}
       textoVacio="Todavía no cargaste marcas."
     />,
   );
@@ -152,5 +152,37 @@ describe("ListaEditable", () => {
       "No se puede eliminar la marca porque tiene productos asignados",
     );
     expect(within(filaDe("Dior")).getByRole("button", { name: "Eliminar Dior" }).disabled).toBe(false);
+  });
+
+  it("con descripción la muestra en la lista y la manda al editar", async () => {
+    const categoria = { id: 4, nombre: "Perfumes", slug: "perfumes", descripcion: "Fragancias de diseñador" };
+    const llamar = apiFalsa({
+      listas: [[categoria]],
+      acciones: { PUT: async () => ({ ...categoria, descripcion: "Originales" }) },
+    });
+    render(
+      <ListaEditable
+        titulo="Categorías"
+        rutaApi="/api/admin/categorias"
+        etiquetaNueva="Nueva categoría"
+        largoNombre={80}
+        conDescripcion
+        largoDescripcion={500}
+        textoVacio="Sin categorías"
+      />,
+    );
+    await act(async () => {});
+
+    expect(within(filaDe("Perfumes")).getByText("Fragancias de diseñador")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar Perfumes" }));
+    const fila = screen.getByRole("button", { name: "Guardar" }).closest("li");
+    fireEvent.change(within(fila).getByLabelText("Descripción"), { target: { value: "Originales" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Guardar" })));
+
+    expect(llamar).toHaveBeenCalledWith("/api/admin/categorias/4", {
+      metodo: "PUT",
+      cuerpo: { nombre: "Perfumes", descripcion: "Originales" },
+    });
   });
 });

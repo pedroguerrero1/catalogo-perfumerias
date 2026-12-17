@@ -10,7 +10,7 @@ export default function TiposProductoPage() {
       titulo="Tipos de producto"
       rutaApi={RUTAS_PANEL.tiposProducto}
       etiquetaNueva="Nuevo tipo de producto"
-      largoMaximo={50}
+      largoNombre={50}
       textoVacio="Todavía no cargaste tipos de producto (ej.: EDP, EDT, decant)."
     />
   );

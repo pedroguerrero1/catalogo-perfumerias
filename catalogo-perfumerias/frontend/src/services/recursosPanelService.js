@@ -8,6 +8,7 @@
 export const RUTAS_PANEL = {
   marcas: "/api/admin/marcas",
   tiposProducto: "/api/admin/tipos-producto",
+  categorias: "/api/admin/categorias",
 };
 
 export function crearRecurso(llamar, rutaBase, datos) {

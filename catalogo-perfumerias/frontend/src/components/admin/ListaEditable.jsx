@@ -4,14 +4,23 @@ import { useState } from "react";
 import { useSesion } from "@/context/SesionContext";
 import { useDatosPanel } from "@/hooks/useDatosPanel";
 import { actualizarRecurso, crearRecurso, eliminarRecurso } from "@/services/recursosPanelService";
-import FormularioNombre from "./FormularioNombre";
+import FormularioRecurso from "./FormularioRecurso";
 import estilos from "./ListaEditable.module.css";
 
-// Pantalla del panel para un recurso que solo tiene nombre (marcas, tipos de producto):
-// lista, agregar, renombrar en el lugar y eliminar con confirmación.
+// Pantalla del panel para los recursos simples: { nombre } (marcas, tipos de producto)
+// o { nombre, descripcion } con conDescripcion (categorías).
+// Lista, agregar, editar en el lugar y eliminar con confirmación.
 // Las reglas (nombre repetido, no eliminar si tiene productos) las aplica el backend:
 // acá solo se muestran sus mensajes.
-export default function ListaEditable({ titulo, rutaApi, etiquetaNueva, largoMaximo, textoVacio }) {
+export default function ListaEditable({
+  titulo,
+  rutaApi,
+  etiquetaNueva,
+  largoNombre,
+  conDescripcion = false,
+  largoDescripcion,
+  textoVacio,
+}) {
   const { llamarApiConSesion } = useSesion();
   const { datos: items, error: errorCarga, cargando, recargar } = useDatosPanel(rutaApi);
   const [editandoId, setEditandoId] = useState(null);
@@ -19,17 +28,17 @@ export default function ListaEditable({ titulo, rutaApi, etiquetaNueva, largoMax
   // Resultado de la última acción: { tipo: "exito" | "error", texto }.
   const [aviso, setAviso] = useState(null);
 
-  // crear y guardar dejan que el error llegue a FormularioNombre, que lo muestra debajo del campo.
-  async function crear(nombre) {
+  // crear y guardar dejan que el error llegue a FormularioRecurso, que lo muestra en el formulario.
+  async function crear(datos) {
     setAviso(null);
-    const creado = await crearRecurso(llamarApiConSesion, rutaApi, { nombre });
+    const creado = await crearRecurso(llamarApiConSesion, rutaApi, datos);
     setAviso({ tipo: "exito", texto: `Se agregó «${creado.nombre}».` });
     recargar();
   }
 
-  async function guardar(id, nombre) {
+  async function guardar(id, datos) {
     setAviso(null);
-    const guardado = await actualizarRecurso(llamarApiConSesion, rutaApi, id, { nombre });
+    const guardado = await actualizarRecurso(llamarApiConSesion, rutaApi, id, datos);
     setEditandoId(null);
     setAviso({ tipo: "exito", texto: `Se guardó «${guardado.nombre}».` });
     recargar();
@@ -57,9 +66,11 @@ export default function ListaEditable({ titulo, rutaApi, etiquetaNueva, largoMax
     <main className={`contenedor ${estilos.pagina}`}>
       <h1>{titulo}</h1>
 
-      <FormularioNombre
+      <FormularioRecurso
         etiqueta={etiquetaNueva}
-        largoMaximo={largoMaximo}
+        largoNombre={largoNombre}
+        conDescripcion={conDescripcion}
+        largoDescripcion={largoDescripcion}
         textoBoton="Agregar"
         alGuardar={crear}
         limpiarAlGuardar
@@ -87,18 +98,23 @@ export default function ListaEditable({ titulo, rutaApi, etiquetaNueva, largoMax
           {items.map((item) => (
             <li key={item.id} className={estilos.item}>
               {editandoId === item.id ? (
-                <FormularioNombre
+                <FormularioRecurso
                   etiqueta="Nombre"
-                  valorInicial={item.nombre}
-                  largoMaximo={largoMaximo}
+                  valoresIniciales={item}
+                  largoNombre={largoNombre}
+                  conDescripcion={conDescripcion}
+                  largoDescripcion={largoDescripcion}
                   textoBoton="Guardar"
-                  alGuardar={(nombre) => guardar(item.id, nombre)}
+                  alGuardar={(datos) => guardar(item.id, datos)}
                   alCancelar={() => setEditandoId(null)}
                   enfocar
                 />
               ) : (
                 <>
-                  <span className={estilos.nombre}>{item.nombre}</span>
+                  <div className={estilos.textos}>
+                    <span className={estilos.nombre}>{item.nombre}</span>
+                    {item.descripcion && <p className={estilos.descripcion}>{item.descripcion}</p>}
+                  </div>
                   <div className={estilos.acciones}>
                     <button
                       type="button"

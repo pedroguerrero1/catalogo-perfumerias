@@ -102,8 +102,16 @@ Los endpoints del panel ya existen desde las etapas 5 a 7: esta etapa es del fro
 - ✅ 10.6 Productos: formulario de crear y editar (`/admin/productos/nuevo` y `/admin/productos/[id]`), y eliminar
 - ✅ 10.7 Configuración de la perfumería, con el estado de los formularios grandes en `useFormularioPanel`
 
-### ⬜ Etapa 11 — Imágenes y WhatsApp
+### 🟡 Etapa 11 — Imágenes y WhatsApp
 Servicio de imágenes, botón de WhatsApp configurable.
+WhatsApp va primero porque es solo frontend: la API pública ya devuelve `whatsapp` y `comportamientoSinStock`. Imágenes con Cloudinary subidas a través del backend (D-003); necesita la cuenta y `CLOUDINARY_URL`.
+- ✅ 11.1 Mensaje y link de WhatsApp (`utils/whatsapp.js`) con el comportamiento sin stock configurable, y tests
+- ⬜ 11.2 Botón "Consultar por WhatsApp" en el detalle de producto
+- ⬜ 11.3 Backend: Cloudinary (configuración por variable de entorno) y `AlmacenImagenes` con validación de tipo y tamaño
+- ⬜ 11.4 Backend: subir y quitar la imagen de un producto (`/api/admin/productos/{id}/imagen`), borrando la anterior, con aislamiento y tests
+- ⬜ 11.5 Backend: subir y quitar el logo de la perfumería
+- ⬜ 11.6 Frontend: imágenes reales en el catálogo con transformaciones de Cloudinary, `alt` y carga diferida
+- ⬜ 11.7 Frontend: subir y quitar la imagen del producto y el logo desde el panel
 
 ### ⬜ Etapa 12 — Carrito y pedidos
 Migración de Flyway con pedidos, items, pagos y credenciales. Carrito en el navegador con "Enviar pedido por WhatsApp". Creación de pedidos con precios y stock de la base, vencimiento a los 30 minutos (`@Scheduled`), página pública del pedido. Panel: listado, detalle y cambios de estado. Tests de cálculo de totales, transiciones de estado y aislamiento.

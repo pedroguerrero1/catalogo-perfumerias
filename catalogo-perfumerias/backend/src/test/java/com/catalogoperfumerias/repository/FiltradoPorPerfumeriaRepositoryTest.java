@@ -129,6 +129,18 @@ class FiltradoPorPerfumeriaRepositoryTest {
     }
 
     @Test
+    void productosDeUnPedidoSoloSonLosActivosDeLaPerfumeria() {
+        Producto ocultoA = crearProducto(perfumeriaA, marcaA, categoriaA, tipoA, "sauvage-oculto", false);
+        em.flush();
+
+        // El carrito manda ids de la perfumería A, de la B y uno oculto: solo vuelve el activo de A.
+        List<Producto> productos = productoRepository.findByIdInAndPerfumeriaIdAndActivoTrue(
+                List.of(productoA.getId(), productoB.getId(), ocultoA.getId()), perfumeriaA.getId());
+
+        assertThat(productos).extracting(Producto::getId).containsExactly(productoA.getId());
+    }
+
+    @Test
     void listadoDeProductosSoloTraeLosDeLaPerfumeria() {
         Page<Producto> pagina = productoRepository.findAll(
                 ProductoSpecifications.panel(perfumeriaA.getId(), null), PageRequest.of(0, 20));
@@ -177,17 +189,23 @@ class FiltradoPorPerfumeriaRepositoryTest {
     }
 
     private Producto crearProducto(Perfumeria perfumeria, Marca marca, Categoria categoria, TipoProducto tipo) {
+        return crearProducto(perfumeria, marca, categoria, tipo, "sauvage-100ml", true);
+    }
+
+    private Producto crearProducto(Perfumeria perfumeria, Marca marca, Categoria categoria, TipoProducto tipo,
+                                   String slug, boolean activo) {
         Producto producto = new Producto();
         producto.setPerfumeria(perfumeria);
         producto.setMarca(marca);
         producto.setCategoria(categoria);
         producto.setTipoProducto(tipo);
         producto.setNombre("Sauvage");
-        producto.setSlug("sauvage-100ml");
+        producto.setSlug(slug);
         producto.setGenero(Genero.HOMBRE);
         producto.setMililitros(100);
         producto.setPrecio(new BigDecimal("150000.00"));
         producto.setStock(5);
+        producto.setActivo(activo);
         return em.persist(producto);
     }
 }

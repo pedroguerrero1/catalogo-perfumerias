@@ -51,6 +51,12 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.CONFLICT, "Conflicto con los datos existentes", ex.getMessage());
     }
 
+    /** Una regla entre campos que valida el service: mismo 400 y mismo "errores" que @Valid. */
+    @ExceptionHandler(DatosInvalidosException.class)
+    public ResponseEntity<Object> manejarDatosInvalidos(DatosInvalidosException ex) {
+        return datosInvalidos(Map.of(ex.getCampo(), ex.getMessage()));
+    }
+
     /** El archivo subido no es una imagen aceptada (D-003). */
     @ExceptionHandler(ImagenInvalidaException.class)
     public ProblemDetail manejarImagenInvalida(ImagenInvalidaException ex) {

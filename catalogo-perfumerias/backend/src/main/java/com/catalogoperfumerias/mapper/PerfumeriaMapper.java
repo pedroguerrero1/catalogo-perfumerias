@@ -22,7 +22,6 @@ public class PerfumeriaMapper {
                 perfumeria.getInstagram(),
                 perfumeria.getDireccion(),
                 perfumeria.getEmailContacto(),
-                perfumeria.getComportamientoSinStock(),
                 perfumeria.getSeoTitulo(),
                 perfumeria.getSeoDescripcion());
     }
@@ -39,7 +38,6 @@ public class PerfumeriaMapper {
                 perfumeria.getInstagram(),
                 perfumeria.getDireccion(),
                 perfumeria.getEmailContacto(),
-                perfumeria.getComportamientoSinStock(),
                 perfumeria.getSeoTitulo() != null ? perfumeria.getSeoTitulo() : perfumeria.getNombre(),
                 perfumeria.getSeoDescripcion() != null ? perfumeria.getSeoDescripcion() : perfumeria.getDescripcion());
     }
@@ -55,7 +53,6 @@ public class PerfumeriaMapper {
         perfumeria.setInstagram(Textos.opcional(request.instagram()));
         perfumeria.setDireccion(Textos.opcional(request.direccion()));
         perfumeria.setEmailContacto(Textos.opcional(request.emailContacto()));
-        perfumeria.setComportamientoSinStock(request.comportamientoSinStock());
         perfumeria.setSeoTitulo(Textos.opcional(request.seoTitulo()));
         perfumeria.setSeoDescripcion(Textos.opcional(request.seoDescripcion()));
     }

@@ -1,9 +1,7 @@
 package com.catalogoperfumerias.dto;
 
-import com.catalogoperfumerias.entity.ComportamientoSinStock;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -38,9 +36,6 @@ public record PerfumeriaConfiguracionRequestDTO(
         @Email(message = "El email de contacto no es válido")
         @Size(max = 150, message = "El email de contacto no puede superar los 150 caracteres")
         String emailContacto,
-
-        @NotNull(message = "El comportamiento sin stock es obligatorio")
-        ComportamientoSinStock comportamientoSinStock,
 
         // Largos pensados para Google: ~70 caracteres de título y ~160 de descripción.
         @Size(max = 70, message = "El título SEO no puede superar los 70 caracteres")

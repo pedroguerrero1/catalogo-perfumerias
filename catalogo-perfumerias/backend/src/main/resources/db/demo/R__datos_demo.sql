@@ -8,17 +8,16 @@
 --   admin@ambar.test   / demo1234
 
 -- Dos perfumerías con configuración distinta, para ver el multi-tenant.
-INSERT INTO perfumerias (slug, nombre, descripcion, color_principal, email_contacto, comportamiento_sin_stock)
+INSERT INTO perfumerias (slug, nombre, descripcion, color_principal, email_contacto)
 VALUES
-    ('lumiere', 'Perfumería Lumière', 'Perfumes importados y decants de diseñador.', '#7A3E9D', 'contacto@lumiere.test', 'DESHABILITAR_BOTON'),
-    ('ambar',   'Ámbar Perfumes',     'Fragancias árabes, nicho y body splash.',     '#C8862A', 'contacto@ambar.test',   'MOSTRAR_BOTON')
+    ('lumiere', 'Perfumería Lumière', 'Perfumes importados y decants de diseñador.', '#7A3E9D', 'contacto@lumiere.test'),
+    ('ambar',   'Ámbar Perfumes',     'Fragancias árabes, nicho y body splash.',     '#C8862A', 'contacto@ambar.test')
 AS nueva
 ON DUPLICATE KEY UPDATE
-    nombre                   = nueva.nombre,
-    descripcion              = nueva.descripcion,
-    color_principal          = nueva.color_principal,
-    email_contacto           = nueva.email_contacto,
-    comportamiento_sin_stock = nueva.comportamiento_sin_stock;
+    nombre          = nueva.nombre,
+    descripcion     = nueva.descripcion,
+    color_principal = nueva.color_principal,
+    email_contacto  = nueva.email_contacto;
 
 -- Un admin por perfumería. Hash BCrypt de "demo1234".
 INSERT INTO usuarios (perfumeria_id, email, password_hash, nombre)

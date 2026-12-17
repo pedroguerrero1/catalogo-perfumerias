@@ -2,7 +2,6 @@ package com.catalogoperfumerias.controller;
 
 import com.catalogoperfumerias.dto.PerfumeriaConfiguracionRequestDTO;
 import com.catalogoperfumerias.dto.PerfumeriaConfiguracionResponseDTO;
-import com.catalogoperfumerias.entity.ComportamientoSinStock;
 import com.catalogoperfumerias.security.SeguridadDePrueba;
 import com.catalogoperfumerias.security.UsuarioDePrueba;
 import com.catalogoperfumerias.service.PerfumeriaService;
@@ -44,7 +43,6 @@ class PerfumeriaControllerTest {
               "instagram": "lumiere.perfumes",
               "direccion": "Av. Siempre Viva 742",
               "emailContacto": "hola@lumiere.test",
-              "comportamientoSinStock": "DESHABILITAR_BOTON",
               "seoTitulo": "Lumière | Perfumes importados",
               "seoDescripcion": "Perfumes originales con envío"
             }
@@ -52,7 +50,7 @@ class PerfumeriaControllerTest {
 
     private static final PerfumeriaConfiguracionRequestDTO REQUEST_VALIDO = new PerfumeriaConfiguracionRequestDTO(
             "Lumière", "Perfumes importados", "#1A2B3C", "5491122334455", "lumiere.perfumes",
-            "Av. Siempre Viva 742", "hola@lumiere.test", ComportamientoSinStock.DESHABILITAR_BOTON,
+            "Av. Siempre Viva 742", "hola@lumiere.test",
             "Lumière | Perfumes importados", "Perfumes originales con envío");
 
     @Autowired
@@ -68,8 +66,7 @@ class PerfumeriaControllerTest {
         mockMvc.perform(get(URL).with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slug").value("lumiere"))
-                .andExpect(jsonPath("$.nombre").value("Lumière"))
-                .andExpect(jsonPath("$.comportamientoSinStock").value("DESHABILITAR_BOTON"));
+                .andExpect(jsonPath("$.nombre").value("Lumière"));
     }
 
     @Nested
@@ -97,7 +94,6 @@ class PerfumeriaControllerTest {
                             .content("""
                                     {
                                       "nombre": "Lumière",
-                                      "comportamientoSinStock": "MOSTRAR_BOTON",
                                       "perfumeriaId": 2,
                                       "id": 2,
                                       "slug": "otra",
@@ -107,8 +103,7 @@ class PerfumeriaControllerTest {
                     .andExpect(status().isOk());
 
             verify(perfumeriaService).actualizarConfiguracion(
-                    new PerfumeriaConfiguracionRequestDTO("Lumière", null, null, null, null, null, null,
-                            ComportamientoSinStock.MOSTRAR_BOTON, null, null),
+                    new PerfumeriaConfiguracionRequestDTO("Lumière", null, null, null, null, null, null, null, null),
                     PERFUMERIA_ID);
         }
 
@@ -125,8 +120,7 @@ class PerfumeriaControllerTest {
                                       "colorPrincipal": "",
                                       "whatsapp": "",
                                       "instagram": "",
-                                      "emailContacto": "",
-                                      "comportamientoSinStock": "DESHABILITAR_BOTON"
+                                      "emailContacto": ""
                                     }
                                     """))
                     .andExpect(status().isOk());
@@ -140,9 +134,7 @@ class PerfumeriaControllerTest {
                                     {"nombre": " "}
                                     """))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errores.nombre").value("El nombre es obligatorio"))
-                    .andExpect(jsonPath("$.errores.comportamientoSinStock")
-                            .value("El comportamiento sin stock es obligatorio"));
+                    .andExpect(jsonPath("$.errores.nombre").value("El nombre es obligatorio"));
 
             verifyNoInteractions(perfumeriaService);
         }
@@ -157,8 +149,7 @@ class PerfumeriaControllerTest {
                                       "colorPrincipal": "rojo",
                                       "whatsapp": "+54 9 11 2233-4455",
                                       "instagram": "@lumiere",
-                                      "emailContacto": "no-es-un-email",
-                                      "comportamientoSinStock": "DESHABILITAR_BOTON"
+                                      "emailContacto": "no-es-un-email"
                                     }
                                     """))
                     .andExpect(status().isBadRequest())
@@ -177,7 +168,6 @@ class PerfumeriaControllerTest {
             String body = """
                     {
                       "nombre": "Lumière",
-                      "comportamientoSinStock": "DESHABILITAR_BOTON",
                       "seoTitulo": "%s",
                       "seoDescripcion": "%s"
                     }
@@ -190,18 +180,6 @@ class PerfumeriaControllerTest {
                     .andExpect(jsonPath("$.errores.seoTitulo").value("El título SEO no puede superar los 70 caracteres"))
                     .andExpect(jsonPath("$.errores.seoDescripcion")
                             .value("La descripción SEO no puede superar los 160 caracteres"));
-        }
-
-        @Test
-        void conUnComportamientoSinStockQueNoExisteResponde400() throws Exception {
-            mockMvc.perform(put(URL).with(UsuarioDePrueba.admin(PERFUMERIA_ID))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"nombre": "Lumière", "comportamientoSinStock": "OCULTAR_PRODUCTO"}
-                                    """))
-                    .andExpect(status().isBadRequest());
-
-            verifyNoInteractions(perfumeriaService);
         }
     }
 
@@ -226,7 +204,7 @@ class PerfumeriaControllerTest {
     private static PerfumeriaConfiguracionResponseDTO configuracion() {
         return new PerfumeriaConfiguracionResponseDTO(1L, "lumiere", "Lumière", "Perfumes importados", null,
                 "#1A2B3C", "5491122334455", "lumiere.perfumes", "Av. Siempre Viva 742", "hola@lumiere.test",
-                ComportamientoSinStock.DESHABILITAR_BOTON, "Lumière | Perfumes importados",
+                "Lumière | Perfumes importados",
                 "Perfumes originales con envío");
     }
 }

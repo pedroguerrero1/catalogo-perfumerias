@@ -3,10 +3,15 @@ import { notFound } from "next/navigation";
 import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
 import { obtenerProductoPublico } from "@/services/productoPublicoService";
 import { GENEROS } from "@/utils/filtrosCatalogo";
-import { formatearPrecio, nombreCompleto, recortarTexto } from "@/utils/formato";
+import { formatearPrecio, recortarTexto } from "@/utils/formato";
 import estilos from "./page.module.css";
 
 const LARGO_DESCRIPCION = 160; // lo que Google muestra de la meta description
+
+// "Dior Sauvage EDP 100 ml": lo que la gente busca, y distingue el frasco del decant del mismo perfume.
+function nombreCompleto(producto) {
+  return `${producto.marca.nombre} ${producto.nombre} ${producto.tipoProducto.nombre} ${producto.mililitros} ml`;
+}
 
 // Siempre arranca con el producto, la perfumería y el precio: así es única aunque la descripción
 // cargada sea corta o falte. La descripción del producto completa el resto.

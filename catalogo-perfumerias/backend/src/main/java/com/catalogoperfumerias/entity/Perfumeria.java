@@ -2,8 +2,6 @@ package com.catalogoperfumerias.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -35,10 +33,6 @@ public class Perfumeria extends EntidadBase {
     private String direccion;
 
     private String emailContacto;
-
-    // Se guarda el nombre del valor (VARCHAR + CHECK, D-015), no su posición.
-    @Enumerated(EnumType.STRING)
-    private ComportamientoSinStock comportamientoSinStock = ComportamientoSinStock.DESHABILITAR_BOTON;
 
     private String seoTitulo;
 
@@ -124,14 +118,6 @@ public class Perfumeria extends EntidadBase {
 
     public void setEmailContacto(String emailContacto) {
         this.emailContacto = emailContacto;
-    }
-
-    public ComportamientoSinStock getComportamientoSinStock() {
-        return comportamientoSinStock;
-    }
-
-    public void setComportamientoSinStock(ComportamientoSinStock comportamientoSinStock) {
-        this.comportamientoSinStock = comportamientoSinStock;
     }
 
     public String getSeoTitulo() {

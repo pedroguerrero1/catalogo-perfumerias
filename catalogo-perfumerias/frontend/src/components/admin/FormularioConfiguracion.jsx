@@ -2,14 +2,8 @@
 
 import { useFormularioPanel } from "@/hooks/useFormularioPanel";
 import CampoColor from "./CampoColor";
-import CampoSelect from "./CampoSelect";
 import CampoTexto from "./CampoTexto";
 import estilos from "./FormularioPanel.module.css";
-
-const COMPORTAMIENTOS_SIN_STOCK = [
-  { valor: "DESHABILITAR_BOTON", texto: "Mostrar el botón deshabilitado" },
-  { valor: "MOSTRAR_BOTON", texto: "Dejar el botón activo para consultar por la reposición" },
-];
 
 const CAMPOS = [
   "nombre",
@@ -19,7 +13,6 @@ const CAMPOS = [
   "instagram",
   "direccion",
   "emailContacto",
-  "comportamientoSinStock",
   "seoTitulo",
   "seoDescripcion",
 ];
@@ -88,16 +81,7 @@ export default function FormularioConfiguracion({ configuracion, alGuardar }) {
       </fieldset>
 
       <fieldset className={estilos.grupo}>
-        <legend>Catálogo y Google</legend>
-        <div className={estilos.ancho}>
-          <CampoSelect
-            etiqueta="Productos sin stock"
-            opciones={COMPORTAMIENTOS_SIN_STOCK}
-            textoVacio="Elegí qué hacer con el botón de WhatsApp"
-            ayuda="Qué pasa con el botón de WhatsApp de un producto sin stock."
-            {...campo("comportamientoSinStock")}
-          />
-        </div>
+        <legend>Google</legend>
         <div className={estilos.ancho}>
           <CampoTexto
             etiqueta="Título en Google"

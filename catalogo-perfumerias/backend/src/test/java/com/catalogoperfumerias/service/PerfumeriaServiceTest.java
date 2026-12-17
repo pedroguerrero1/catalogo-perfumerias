@@ -3,7 +3,6 @@ package com.catalogoperfumerias.service;
 import com.catalogoperfumerias.dto.PerfumeriaConfiguracionRequestDTO;
 import com.catalogoperfumerias.dto.PerfumeriaConfiguracionResponseDTO;
 import com.catalogoperfumerias.dto.PerfumeriaPublicaResponseDTO;
-import com.catalogoperfumerias.entity.ComportamientoSinStock;
 import com.catalogoperfumerias.entity.Perfumeria;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.PerfumeriaMapper;
@@ -67,7 +66,7 @@ class PerfumeriaServiceTest {
         void actualizarConfiguracionCopiaLosDatosYLimpiaLosOpcionales() {
             PerfumeriaConfiguracionRequestDTO request = new PerfumeriaConfiguracionRequestDTO(
                     "  Lumière Perfumes  ", "Perfumes importados", "#c9a227", "5491122334455", "",
-                    "   ", "hola@lumiere.test", ComportamientoSinStock.MOSTRAR_BOTON,
+                    "   ", "hola@lumiere.test",
                     "Lumière | Perfumes importados", null);
 
             PerfumeriaConfiguracionResponseDTO respuesta =
@@ -78,7 +77,6 @@ class PerfumeriaServiceTest {
             assertThat(respuesta.whatsapp()).isEqualTo("5491122334455");
             assertThat(respuesta.instagram()).isNull();  // "" vacía el campo
             assertThat(respuesta.direccion()).isNull();  // "   " también
-            assertThat(respuesta.comportamientoSinStock()).isEqualTo(ComportamientoSinStock.MOSTRAR_BOTON);
             assertThat(respuesta.seoTitulo()).isEqualTo("Lumière | Perfumes importados");
         }
 
@@ -86,8 +84,7 @@ class PerfumeriaServiceTest {
         void actualizarConfiguracionNoCambiaSlugNiActivaNiLogo() {
             lumiere.setLogoUrl("https://res.cloudinary.com/demo/logo.png");
             PerfumeriaConfiguracionRequestDTO request = new PerfumeriaConfiguracionRequestDTO(
-                    "Otro nombre", null, null, null, null, null, null,
-                    ComportamientoSinStock.DESHABILITAR_BOTON, null, null);
+                    "Otro nombre", null, null, null, null, null, null, null, null);
 
             perfumeriaService.actualizarConfiguracion(request, PERFUMERIA_A);
 

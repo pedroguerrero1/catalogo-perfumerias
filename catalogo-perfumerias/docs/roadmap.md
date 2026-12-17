@@ -102,19 +102,18 @@ Los endpoints del panel ya existen desde las etapas 5 a 7: esta etapa es del fro
 - ✅ 10.6 Productos: formulario de crear y editar (`/admin/productos/nuevo` y `/admin/productos/[id]`), y eliminar
 - ✅ 10.7 Configuración de la perfumería, con el estado de los formularios grandes en `useFormularioPanel`
 
-### 🟡 Etapa 11 — Imágenes y WhatsApp
-Servicio de imágenes, botón de WhatsApp configurable.
-WhatsApp va primero porque es solo frontend: la API pública ya devuelve `whatsapp` y `comportamientoSinStock`. Imágenes con Cloudinary subidas a través del backend (D-003); necesita la cuenta y `CLOUDINARY_URL`.
-- ✅ 11.1 Mensaje y link de WhatsApp (`utils/whatsapp.js`) con el comportamiento sin stock configurable, y tests
-- ⬜ 11.2 Botón "Consultar por WhatsApp" en el detalle de producto
-- ⬜ 11.3 Backend: Cloudinary (configuración por variable de entorno) y `AlmacenImagenes` con validación de tipo y tamaño
-- ⬜ 11.4 Backend: subir y quitar la imagen de un producto (`/api/admin/productos/{id}/imagen`), borrando la anterior, con aislamiento y tests
-- ⬜ 11.5 Backend: subir y quitar el logo de la perfumería
-- ⬜ 11.6 Frontend: imágenes reales en el catálogo con transformaciones de Cloudinary, `alt` y carga diferida
-- ⬜ 11.7 Frontend: subir y quitar la imagen del producto y el logo desde el panel
+### 🟡 Etapa 11 — Imágenes
+Servicio de imágenes. Sin botón de consulta por WhatsApp ni pedido por WhatsApp desde el carrito (D-036): el catálogo empuja a comprar.
+Imágenes con Cloudinary subidas a través del backend (D-003); necesita la cuenta y `CLOUDINARY_URL`.
+- ✅ 11.1 Quitar la consulta por WhatsApp y `comportamiento_sin_stock` (migración V2, D-036)
+- ⬜ 11.2 Backend: Cloudinary (configuración por variable de entorno) y `AlmacenImagenes` con validación de tipo y tamaño
+- ⬜ 11.3 Backend: subir y quitar la imagen de un producto (`/api/admin/productos/{id}/imagen`), borrando la anterior, con aislamiento y tests
+- ⬜ 11.4 Backend: subir y quitar el logo de la perfumería
+- ⬜ 11.5 Frontend: imágenes reales en el catálogo con transformaciones de Cloudinary, `alt` y carga diferida
+- ⬜ 11.6 Frontend: subir y quitar la imagen del producto y el logo desde el panel
 
 ### ⬜ Etapa 12 — Carrito y pedidos
-Migración de Flyway con pedidos, items, pagos y credenciales. Carrito en el navegador con "Enviar pedido por WhatsApp". Creación de pedidos con precios y stock de la base, vencimiento a los 30 minutos (`@Scheduled`), página pública del pedido. Panel: listado, detalle y cambios de estado. Tests de cálculo de totales, transiciones de estado y aislamiento.
+Migración de Flyway con pedidos, items, pagos y credenciales. Botones "Comprar" y "Agregar al carrito" y carrito en el navegador (D-036). Creación de pedidos con precios y stock de la base, vencimiento a los 30 minutos (`@Scheduled`), página pública del pedido. Panel: listado, detalle y cambios de estado. Tests de cálculo de totales, transiciones de estado y aislamiento.
 
 ### ⬜ Etapa 13 — Pagos con Mercado Pago
 Credenciales cifradas por perfumería y su pantalla en el panel. Preferencia de Checkout Pro, webhook con validación de firma, consulta del pago a la API, idempotencia y descuento de stock. Todo probado en modo prueba (sandbox) con usuarios de prueba de Mercado Pago. Tests del webhook: duplicado, monto distinto, sin stock, pago tardío, firma inválida, perfumería equivocada.
@@ -140,7 +139,7 @@ Objetivo: algo funcionando, deployado y usado por el primer cliente. Nada de la 
 - Perfumerías creadas por script SQL (Flyway), sin registro ni panel de superadmin (D-010).
 - Login de administrador con un único rol (ROLE_ADMIN). Cada usuario pertenece a una perfumería.
 - CRUD de productos, marcas, categorías y tipos de producto, siempre filtrado por la perfumería del usuario autenticado.
-- Configuración de la perfumería: nombre, logo, descripción, WhatsApp, Instagram, dirección, color principal, comportamiento del botón sin stock, título y descripción SEO.
+- Configuración de la perfumería: nombre, logo, descripción, WhatsApp, Instagram, dirección, color principal, título y descripción SEO.
 - Endpoints públicos por slug (D-004): datos de la perfumería, listado paginado con búsqueda por nombre, filtros (marca, categoría, género, rango de precio) y orden (precio, nombre), detalle de producto.
 - Subida de imágenes a un servicio externo (D-003); en MySQL solo la URL y su identificador.
 - Errores uniformes, Bean Validation, Swagger, tests de services y controllers, tests de aislamiento entre perfumerías.
@@ -148,8 +147,8 @@ Objetivo: algo funcionando, deployado y usado por el primer cliente. Nada de la 
 
 **Catálogo público**
 - Inicio de la perfumería, listado con filtros y paginación, página por categoría, detalle de producto.
-- "Sin stock" visible; botón de WhatsApp con mensaje armado y comportamiento configurable.
-- Carrito con dos salidas: pagar con Mercado Pago o enviar el pedido por WhatsApp. Página del pedido por código.
+- "Sin stock" visible y sin botones de compra.
+- "Comprar" y "Agregar al carrito"; el carrito se paga con Mercado Pago (D-036). Página del pedido por código. Después de pagar, "Coordinar entrega por WhatsApp".
 - Renderizado en el servidor (D-001). SEO básico: título y meta description únicos, canonical, URLs estables, `noindex` en búsquedas y filtros, sitemap.xml, robots.txt, Open Graph.
 - Mobile-first, imágenes con proporción uniforme, texto alternativo y carga diferida.
 
@@ -171,4 +170,4 @@ Objetivo: algo funcionando, deployado y usado por el primer cliente. Nada de la 
 - Varias imágenes por producto, productos destacados, importación masiva por CSV.
 - Recuperación de contraseña; refresh tokens.
 - Caché de páginas públicas; respuesta 410 para productos eliminados.
-- Conexión con Mercado Pago por OAuth (D-018); emails de confirmación de pedido; pedidos de WhatsApp guardados en el panel (D-016); costo de envío calculado; cuentas de cliente.
+- Conexión con Mercado Pago por OAuth (D-018); emails de confirmación de pedido; consulta por WhatsApp en cada producto y pedido por WhatsApp desde el carrito (D-036); costo de envío calculado; cuentas de cliente.

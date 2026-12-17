@@ -17,7 +17,6 @@ const CONFIGURACION = {
   instagram: null,
   direccion: null,
   emailContacto: "contacto@lumiere.test",
-  comportamientoSinStock: "DESHABILITAR_BOTON",
   seoTitulo: null,
   seoDescripcion: null,
 };
@@ -47,7 +46,6 @@ describe("ConfiguracionPerfumeria", () => {
     expect(screen.getByLabelText("Nombre").value).toBe("Perfumería Lumière");
     expect(screen.getByLabelText("WhatsApp").value).toBe("5491122334455");
     expect(screen.getByLabelText("Instagram").value).toBe("");
-    expect(screen.getByLabelText("Productos sin stock").value).toBe("DESHABILITAR_BOTON");
     expect(screen.getByRole("link", { name: "Ver catálogo" }).getAttribute("href")).toBe("/lumiere");
   });
 
@@ -68,7 +66,6 @@ describe("ConfiguracionPerfumeria", () => {
         instagram: "lumiere.perfumes",
         direccion: "",
         emailContacto: "contacto@lumiere.test",
-        comportamientoSinStock: "DESHABILITAR_BOTON",
         seoTitulo: "",
         seoDescripcion: "",
       },

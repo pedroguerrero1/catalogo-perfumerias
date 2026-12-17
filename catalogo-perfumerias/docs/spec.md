@@ -20,15 +20,14 @@ No es una página visualmente bonita: es una aplicación real.
 - El aislamiento se contempla en modelo de datos, entidades, repositorios, servicios, seguridad y endpoints. Nunca solo en el frontend.
 
 ## Perfumería (configuración)
-Nombre, logo, colores principales, descripción, WhatsApp, Instagram, dirección, datos de contacto y configuración general del catálogo (ej: comportamiento del botón de WhatsApp sin stock).
+Nombre, logo, colores principales, descripción, WhatsApp, Instagram, dirección y datos de contacto.
 
 ## Catálogo público
 - Página principal con información de la perfumería y redes sociales
 - Listado de productos con búsqueda, filtros, ordenamiento y paginación
 - Navegación por categorías
 - Detalle de producto
-- Botón "Consultar por WhatsApp"
-- Botón "Agregar al carrito" y carrito (ver "Carrito, pedidos y pagos")
+- Botones "Comprar" y "Agregar al carrito", y carrito (ver "Carrito, pedidos y pagos"). Sin botón de consulta por WhatsApp en cada producto (D-036)
 - Diseño responsive, pensado primero para celulares
 
 ## Productos
@@ -41,8 +40,7 @@ Campos mínimos: nombre, marca, categoría, género, mililitros, tipo de product
 ## Stock
 - El stock es una cantidad de unidades por producto (D-017). El admin la carga y la corrige.
 - Sin stock (`0`): se muestra claramente "Sin stock", nunca como disponible, y no se puede agregar al carrito.
-- El stock se descuenta solo cuando Mercado Pago confirma el pago. Los pedidos por WhatsApp no lo tocan.
-- El comportamiento del botón de WhatsApp sin stock es configurable.
+- El stock se descuenta solo cuando Mercado Pago confirma el pago.
 - No se eliminan físicamente productos por quedarse sin stock (estado activo/inactivo + stock).
 
 ## Carrito, pedidos y pagos
@@ -51,9 +49,8 @@ Decisiones en D-016, D-017 y D-018. Modelo y flujo en docs/modelo-datos.md.
 **Carrito**
 - Vive en el navegador: productos y cantidades. Se conserva al recargar la página.
 - No se puede pedir más cantidad que el stock disponible.
-- Dos formas de terminar la compra:
-  - **Pagar con Mercado Pago**: solo si la perfumería tiene Mercado Pago configurado y activo.
-  - **Enviar pedido por WhatsApp**: arma un mensaje con productos, cantidades y total. No crea un pedido ni descuenta stock.
+- "Comprar" agrega el producto y lleva directo al checkout; "Agregar al carrito" lo suma y deja seguir mirando.
+- La compra se termina pagando con Mercado Pago. Si la perfumería no tiene Mercado Pago configurado y activo, el catálogo no muestra los botones de compra (D-036).
 
 **Checkout con Mercado Pago (Checkout Pro)**
 - El comprador completa nombre, email, teléfono y forma de entrega (retiro o envío; si es envío, dirección). No necesita cuenta.
@@ -96,8 +93,7 @@ Decisiones en D-016, D-017 y D-018. Modelo y flujo en docs/modelo-datos.md.
 - Paginación y filtros por query parameters: no traer cientos o miles de productos al navegador.
 
 ## WhatsApp
-- Mensaje generado automáticamente con datos del producto. Ejemplo: "Hola, quisiera consultar por [producto], [ml], precio $XXX."
-- Pedido desde el carrito: lista de productos con ml, cantidad y precio, más el total.
+- Sin consulta por WhatsApp en cada producto ni pedido por WhatsApp desde el carrito (D-036). Se pueden sumar en una versión futura.
 - Coordinar entrega después de pagar: mensaje con el código del pedido.
 - El número sale de la configuración de la perfumería, nunca hardcodeado en el frontend.
 

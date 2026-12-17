@@ -476,3 +476,20 @@ Formato:
   - El número de WhatsApp de la perfumería se queda: lo usa "Coordinar entrega por WhatsApp" después de pagar (el envío se coordina por fuera del sitio, D-016).
   - Si la perfumería no tiene Mercado Pago configurado y activo, el catálogo no muestra los botones de compra y funciona como vitrina.
 - **Por qué**: un solo camino de compra es más claro para el comprador y deja cada venta registrada como pedido, con su stock descontado. Una opción del panel que ya no decide nada confunde al admin, así que se borra en vez de dejarla sin uso. La consulta y el pedido por WhatsApp se pueden volver a sumar más adelante si algún cliente los pide (ver "Segunda versión" en roadmap.md).
+
+## D-037 — Imágenes del catálogo: `<img>` con transformaciones de Cloudinary
+- **Estado**: decidida (Etapa 11)
+- **Contexto**: la API devuelve la URL de la imagen original (D-003). El catálogo tiene que mostrarla cuadrada, liviana y del tamaño justo para cada pantalla, sin saltos en la grilla mientras carga.
+- **Alternativas**:
+  1. `next/image`: optimiza en el servidor de Next (achica y convierte a WEBP/AVIF). Exige declarar los dominios permitidos y repite el trabajo que Cloudinary ya hace, con un servidor más en el medio.
+  2. `next/image` con un `loader` de Cloudinary: deja el trabajo en Cloudinary, pero suma configuración para lo mismo que hace un `srcSet` escrito a mano.
+  3. `<img>` común con la transformación en la URL y `srcSet`.
+- **Decisión**: opción 3.
+  - `utils/imagenes.js` inserta la transformación después de `/image/upload/`. Una URL que no es de Cloudinary se usa tal cual.
+  - Fotos de producto: `c_fill,g_auto,ar_1:1,f_auto,q_auto` con varios anchos en `srcSet` y un `sizes` que sigue a la grilla (2, 3 o 4 columnas). `g_auto` recorta alrededor de lo importante de la foto, no del centro.
+  - `FotoProducto` es el único componente con la foto: diferida (`loading="lazy"`) en la grilla, prioritaria (`eager` + `fetchPriority="high"`) en el detalle, donde es lo más grande de la página (LCP). Sin foto muestra el recuadro con la marca en el mismo lugar.
+  - Texto alternativo: el nombre completo en el detalle; vacío en la tarjeta y en el logo, porque el nombre ya está escrito al lado y el lector de pantalla lo leería dos veces.
+  - Logo del encabezado: `c_fit` (sin recortar) a 40 px de alto, pidiendo el doble para pantallas de alta densidad. Va junto al nombre, no en su lugar: hay logos que son solo un símbolo.
+  - Open Graph: 1200 × 630 en JPG con `c_pad` sobre blanco, el tamaño que muestran WhatsApp y las redes; algunos de esos servicios no leen WEBP ni AVIF.
+  - La regla de lint `@next/next/no-img-element` se desactiva línea por línea, con el motivo, solo en esos dos `<img>`.
+- **Por qué**: Cloudinary ya resuelve recorte, tamaño, formato y CDN desde la URL; pasar además por el optimizador de Next sería hacerlo dos veces. Un `srcSet` explícito se lee y se prueba sin configuración.

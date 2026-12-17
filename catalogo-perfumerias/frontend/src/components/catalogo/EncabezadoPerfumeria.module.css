@@ -14,10 +14,22 @@
 }
 
 .nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-3);
   font-family: var(--fuente-titulos);
   font-size: 1.5rem;
   font-weight: 600;
   text-decoration: none;
+}
+
+/* Alto fijo y ancho según la proporción del logo, con un tope para los muy apaisados. */
+.logo {
+  display: block;
+  width: auto;
+  height: 40px;
+  max-width: 10rem;
+  object-fit: contain;
 }
 
 .categorias {

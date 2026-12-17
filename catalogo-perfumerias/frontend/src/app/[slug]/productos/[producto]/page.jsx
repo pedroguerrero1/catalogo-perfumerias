@@ -4,9 +4,14 @@ import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
 import { obtenerProductoPublico } from "@/services/productoPublicoService";
 import { GENEROS } from "@/utils/filtrosCatalogo";
 import { formatearPrecio, recortarTexto } from "@/utils/formato";
+import { imagenOpenGraph, OPEN_GRAPH } from "@/utils/imagenes";
+import FotoProducto from "@/components/catalogo/FotoProducto";
 import estilos from "./page.module.css";
 
 const LARGO_DESCRIPCION = 160; // lo que Google muestra de la meta description
+
+// La foto ocupa todo el ancho en celulares y la mitad de la página desde 48rem (tope 72rem → unos 34rem).
+const SIZES_FOTO = "(min-width: 72rem) 34rem, (min-width: 48rem) 50vw, 100vw";
 
 // "Dior Sauvage EDP 100 ml": lo que la gente busca, y distingue el frasco del decant del mismo perfume.
 function nombreCompleto(producto) {
@@ -36,8 +41,8 @@ export async function generateMetadata({ params }) {
   const descripcion = descripcionSeo(producto, perfumeria);
   // Relativa: metadataBase (layout de la perfumería) le pone el dominio.
   const url = `/${perfumeria.slug}/productos/${producto.slug}`;
-  // La foto del producto o, mientras no tenga (Etapa 11), el logo de la perfumería.
-  const imagen = producto.imagenUrl || perfumeria.logoUrl;
+  // La foto del producto o, si no tiene, el logo de la perfumería, en el tamaño que esperan las redes.
+  const imagen = imagenOpenGraph(producto.imagenUrl || perfumeria.logoUrl);
 
   return {
     title: titulo,
@@ -50,7 +55,7 @@ export async function generateMetadata({ params }) {
       url,
       siteName: perfumeria.nombre,
       locale: "es_AR",
-      ...(imagen && { images: [{ url: imagen, alt: titulo }] }),
+      ...(imagen && { images: [{ url: imagen, width: OPEN_GRAPH.ancho, height: OPEN_GRAPH.alto, alt: titulo }] }),
     },
   };
 }
@@ -83,9 +88,15 @@ export default async function PaginaProducto({ params }) {
       </nav>
 
       <article className={estilos.producto}>
-        {/* Lugar de la foto hasta la Etapa 11, con la misma proporción que en la grilla. */}
-        <div className={estilos.imagen} aria-hidden="true">
-          <span>{producto.marca.nombre}</span>
+        {/* La foto principal es lo más grande de la página: se pide enseguida (prioritaria). */}
+        <div className={estilos.imagen}>
+          <FotoProducto
+            producto={producto}
+            alt={nombreCompleto(producto)}
+            anchos={[400, 800, 1200]}
+            sizes={SIZES_FOTO}
+            prioritaria
+          />
         </div>
 
         <div className={estilos.datos}>

@@ -109,7 +109,7 @@ Imágenes con Cloudinary subidas a través del backend (D-003); necesita la cuen
 - ✅ 11.2 Backend: Cloudinary (`CloudinaryConfig` con `CLOUDINARY_URL`) e `ImagenService` con validación de formato y tamaño, errores 400, 413 y 502
 - ✅ 11.3 Backend: subir y quitar la imagen de un producto (`/api/admin/productos/{id}/imagen`); la anterior se borra después del commit (`ImagenDescartada`)
 - ✅ 11.4 Backend: subir y quitar el logo de la perfumería (`/api/admin/perfumeria/logo`)
-- ⬜ 11.5 Frontend: imágenes reales en el catálogo con transformaciones de Cloudinary, `alt` y carga diferida
+- ✅ 11.5 Frontend: imágenes reales en el catálogo y logo en el encabezado, con transformaciones de Cloudinary, `alt` y carga diferida (D-037)
 - ⬜ 11.6 Frontend: subir y quitar la imagen del producto y el logo desde el panel
 
 ### ⬜ Etapa 12 — Carrito y pedidos

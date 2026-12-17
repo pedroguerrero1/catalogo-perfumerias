@@ -1,13 +1,28 @@
 import Link from "next/link";
+import { logoParaEncabezado } from "@/utils/imagenes";
 import estilos from "./EncabezadoPerfumeria.module.css";
 
-// Barra superior del catálogo de una perfumería: nombre y menú de categorías.
-// El logo se suma con las imágenes (Etapa 11). Las categorías son solo las que tienen productos activos.
+// Barra superior del catálogo de una perfumería: logo (si tiene), nombre y menú de categorías.
+// Las categorías son solo las que tienen productos activos.
+//
+// El logo va junto al nombre y no en su lugar: unos logos traen el nombre y otros son solo un símbolo.
+// Su alt es "" porque el nombre ya está escrito al lado, dentro del mismo enlace.
+const ALTO_LOGO = 40; // px, igual que .logo en el CSS
 export default function EncabezadoPerfumeria({ perfumeria, categorias = [] }) {
   return (
     <header className={estilos.encabezado}>
       <div className={`contenedor ${estilos.barra}`}>
         <Link href={`/${perfumeria.slug}`} className={estilos.nombre}>
+          {perfumeria.logoUrl && (
+            // <img> y no next/image: Cloudinary ya lo achica y optimiza (D-037). Arriba de todo: sin carga diferida.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              className={estilos.logo}
+              src={logoParaEncabezado(perfumeria.logoUrl, ALTO_LOGO)}
+              alt=""
+              height={ALTO_LOGO}
+            />
+          )}
           {perfumeria.nombre}
         </Link>
         {categorias.length > 0 && (

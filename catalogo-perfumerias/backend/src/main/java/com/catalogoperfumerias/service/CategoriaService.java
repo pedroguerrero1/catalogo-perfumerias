@@ -83,7 +83,7 @@ public class CategoriaService {
     public void eliminar(Long id, Long perfumeriaId) {
         Categoria categoria = buscar(id, perfumeriaId);
         if (productoRepository.existsByCategoriaId(id)) {
-            throw new ConflictoException("La categoría tiene productos: no se puede eliminar (D-009)");
+            throw new ConflictoException("No se puede eliminar la categoría porque tiene productos asignados");
         }
         categoriaRepository.delete(categoria);
     }

@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -88,7 +89,7 @@ class ProductoControllerTest {
 
         @Test
         void sinParametrosUsaLaPrimeraPaginaDe20OrdenadaPorNombre() throws Exception {
-            given(productoService.listar(eq(PERFUMERIA_ID), any()))
+            given(productoService.listar(eq(PERFUMERIA_ID), any(), any()))
                     .willReturn(new PageImpl<>(List.of(SAUVAGE), PageRequest.of(0, 20), 1));
 
             mockMvc.perform(get(URL).with(UsuarioDePrueba.admin(PERFUMERIA_ID)))
@@ -109,7 +110,7 @@ class ProductoControllerTest {
 
         @Test
         void pasaPaginaTamanioYOrdenAlService() throws Exception {
-            given(productoService.listar(eq(PERFUMERIA_ID), any())).willReturn(Page.empty());
+            given(productoService.listar(eq(PERFUMERIA_ID), any(), any())).willReturn(Page.empty());
 
             mockMvc.perform(get(URL).with(UsuarioDePrueba.admin(PERFUMERIA_ID))
                             .param("pagina", "2")
@@ -150,9 +151,37 @@ class ProductoControllerTest {
             verifyNoInteractions(productoService);
         }
 
+        @Test
+        void sinBusquedaLePasaNullAlService() throws Exception {
+            given(productoService.listar(eq(PERFUMERIA_ID), any(), any())).willReturn(Page.empty());
+
+            mockMvc.perform(get(URL).with(UsuarioDePrueba.admin(PERFUMERIA_ID))).andExpect(status().isOk());
+
+            verify(productoService).listar(eq(PERFUMERIA_ID), isNull(), any());
+        }
+
+        @Test
+        void pasaLaBusquedaAlService() throws Exception {
+            given(productoService.listar(eq(PERFUMERIA_ID), any(), any())).willReturn(Page.empty());
+
+            mockMvc.perform(get(URL).with(UsuarioDePrueba.admin(PERFUMERIA_ID)).param("buscar", "sauv"))
+                    .andExpect(status().isOk());
+
+            verify(productoService).listar(eq(PERFUMERIA_ID), eq("sauv"), any());
+        }
+
+        @Test
+        void unaBusquedaDeMasDe100CaracteresResponde400() throws Exception {
+            mockMvc.perform(get(URL).with(UsuarioDePrueba.admin(PERFUMERIA_ID)).param("buscar", "a".repeat(101)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errores.buscar").value("La búsqueda no puede superar los 100 caracteres"));
+
+            verifyNoInteractions(productoService);
+        }
+
         private Pageable pageableRecibido() {
             ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-            verify(productoService).listar(eq(PERFUMERIA_ID), captor.capture());
+            verify(productoService).listar(eq(PERFUMERIA_ID), any(), captor.capture());
             return captor.getValue();
         }
     }

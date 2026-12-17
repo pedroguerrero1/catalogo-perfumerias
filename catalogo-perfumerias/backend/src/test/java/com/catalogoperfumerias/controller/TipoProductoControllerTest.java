@@ -192,7 +192,7 @@ class TipoProductoControllerTest {
 
     @Test
     void eliminarUnTipoConProductosResponde409() throws Exception {
-        willThrow(new ConflictoException("El tipo de producto tiene productos: no se puede eliminar (D-009)"))
+        willThrow(new ConflictoException("No se puede eliminar el tipo de producto porque tiene productos asignados"))
                 .given(tipoProductoService).eliminar(5L, PERFUMERIA_ID);
 
         mockMvc.perform(delete(URL + "/5").with(UsuarioDePrueba.admin(PERFUMERIA_ID)))

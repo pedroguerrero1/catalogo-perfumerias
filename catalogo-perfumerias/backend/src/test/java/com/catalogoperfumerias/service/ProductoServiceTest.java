@@ -32,6 +32,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -42,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -85,12 +87,14 @@ class ProductoServiceTest {
     }
 
     @Test
-    void listarPideLaPaginaDeLaPerfumeriaRecibida() {
+    void listarPideLaPaginaYLaConvierteEnDTOs() {
+        // Qué productos entran (perfumería, búsqueda, inactivos) lo prueba CatalogoPublicoRepositoryTest contra MySQL:
+        // la condición es una Specification y acá solo se comprueba que el resultado se convierte bien.
         Pageable pagina = PageRequest.of(0, 20);
-        when(productoRepository.findByPerfumeriaId(PERFUMERIA_A, pagina))
+        when(productoRepository.findAll(any(Specification.class), eq(pagina)))
                 .thenReturn(new PageImpl<>(List.of(producto(50L, "Sauvage", "dior-sauvage-edp-100ml")), pagina, 1));
 
-        Page<ProductoResponseDTO> productos = productoService.listar(PERFUMERIA_A, pagina);
+        Page<ProductoResponseDTO> productos = productoService.listar(PERFUMERIA_A, "sauv", pagina);
 
         assertThat(productos.getContent()).extracting(ProductoResponseDTO::slug).containsExactly("dior-sauvage-edp-100ml");
         assertThat(productos.getContent().getFirst().marca().nombre()).isEqualTo("Dior");

@@ -203,6 +203,46 @@ class CatalogoPublicoRepositoryTest {
                 .containsExactly("Dior", "Lancôme");
     }
 
+    /**
+     * Listado del panel (tarea 10.5). Usa los mismos datos: la búsqueda es la del catálogo, pero el admin
+     * ve también los inactivos para poder volver a activarlos.
+     */
+    @Nested
+    class ListadoDelPanel {
+
+        @Test
+        void sinBusquedaTraeTodosLosDeLaPerfumeriaIncluidosLosInactivos() {
+            assertThat(nombresDelPanel(null))
+                    .containsExactly("Coco Splash", "Idôle", "J'adore", "La Vie Est Belle", "Sauvage", "Vainilla 100%");
+        }
+
+        @Test
+        void laBusquedaEncuentraInactivosSinDistinguirMayusculasNiTildes() {
+            assertThat(nombresDelPanel("ADORE")).containsExactly("J'adore");
+            assertThat(nombresDelPanel("idole")).containsExactly("Idôle");
+        }
+
+        @Test
+        void laBusquedaIncluyeLaMarcaYNuncaTraeProductosDeOtraPerfumeria() {
+            // La otra perfumería también tiene Dior Sauvage y Chanel Bleu: no aparecen.
+            assertThat(nombresDelPanel("dior")).containsExactly("J'adore", "Sauvage", "Vainilla 100%");
+            assertThat(nombresDelPanel("chanel")).containsExactly("Coco Splash");
+            assertThat(nombresDelPanel("bleu")).isEmpty();
+        }
+
+        @Test
+        void unaBusquedaEnBlancoNoFiltra() {
+            assertThat(nombresDelPanel("  ")).hasSize(6);
+        }
+
+        private List<String> nombresDelPanel(String buscar) {
+            return productoRepository.findAll(ProductoSpecifications.panel(perfumeria.getId(), buscar),
+                            PageRequest.of(0, 20, Sort.by("nombre").and(Sort.by("id"))))
+                    .map(Producto::getNombre)
+                    .getContent();
+        }
+    }
+
     @Test
     void escaparLikeEscapaLosComodinesYElPropioEscape() {
         assertThat(ProductoSpecifications.escaparLike("50%_off!")).isEqualTo("50!%!_off!!");

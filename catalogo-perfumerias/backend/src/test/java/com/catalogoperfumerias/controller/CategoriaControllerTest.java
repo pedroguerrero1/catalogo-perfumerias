@@ -223,7 +223,7 @@ class CategoriaControllerTest {
 
     @Test
     void eliminarUnaCategoriaConProductosResponde409() throws Exception {
-        willThrow(new ConflictoException("La categoría tiene productos: no se puede eliminar (D-009)"))
+        willThrow(new ConflictoException("No se puede eliminar la categoría porque tiene productos asignados"))
                 .given(categoriaService).eliminar(7L, PERFUMERIA_ID);
 
         mockMvc.perform(delete(URL + "/7").with(UsuarioDePrueba.admin(PERFUMERIA_ID)))

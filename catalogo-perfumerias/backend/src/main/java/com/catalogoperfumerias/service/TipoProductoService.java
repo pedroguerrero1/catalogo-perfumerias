@@ -75,7 +75,7 @@ public class TipoProductoService {
     public void eliminar(Long id, Long perfumeriaId) {
         TipoProducto tipo = buscar(id, perfumeriaId);
         if (productoRepository.existsByTipoProductoId(id)) {
-            throw new ConflictoException("El tipo de producto tiene productos: no se puede eliminar (D-009)");
+            throw new ConflictoException("No se puede eliminar el tipo de producto porque tiene productos asignados");
         }
         tipoProductoRepository.delete(tipo);
     }

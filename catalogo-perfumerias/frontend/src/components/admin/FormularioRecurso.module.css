@@ -1,0 +1,38 @@
+/* Mobile-first: campos y botones uno debajo del otro. */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.acciones {
+  display: flex;
+  gap: var(--espacio-2);
+}
+
+.error {
+  flex-basis: 100%;
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}
+
+/* Con un solo campo, en pantallas anchas va todo en una fila. */
+@media (min-width: 40rem) {
+  .enLinea {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .enLinea > :first-child {
+    flex: 1;
+  }
+
+  /* Alinea los botones con el input, no con la etiqueta de arriba. */
+  .enLinea .acciones {
+    margin-top: 1.75rem;
+  }
+}

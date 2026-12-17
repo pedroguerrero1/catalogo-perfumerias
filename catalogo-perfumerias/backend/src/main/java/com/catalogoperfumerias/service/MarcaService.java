@@ -78,7 +78,7 @@ public class MarcaService {
     public void eliminar(Long id, Long perfumeriaId) {
         Marca marca = buscar(id, perfumeriaId);
         if (productoRepository.existsByMarcaId(id)) {
-            throw new ConflictoException("La marca tiene productos: no se puede eliminar (D-009)");
+            throw new ConflictoException("No se puede eliminar la marca porque tiene productos asignados");
         }
         marcaRepository.delete(marca);
     }

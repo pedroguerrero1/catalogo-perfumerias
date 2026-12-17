@@ -1,0 +1,45 @@
+/* Formularios grandes del panel (producto, configuración): grupos de campos en una o dos columnas. */
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+}
+
+/* Mobile-first: una columna; en pantallas anchas, dos. */
+.grupo {
+  display: grid;
+  gap: var(--espacio-4);
+  margin: 0;
+  padding: var(--espacio-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.grupo legend {
+  padding-inline: var(--espacio-2);
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+@media (min-width: 40rem) {
+  .grupo {
+    grid-template-columns: 1fr 1fr;
+    padding: var(--espacio-5);
+  }
+
+  /* Campos que ocupan las dos columnas (nombre, descripciones). */
+  .ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+.error {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}

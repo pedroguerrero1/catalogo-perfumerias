@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSesion } from "@/context/SesionContext";
+import MenuPanel from "@/components/admin/MenuPanel";
 import estilos from "./layout.module.css";
 
 // Páginas del panel que necesitan sesión. El grupo (protegido) no aparece en la URL:
@@ -32,6 +33,7 @@ export default function PanelProtegidoLayout({ children }) {
             Cerrar sesión
           </button>
         </div>
+        <MenuPanel />
       </header>
       {children}
     </>

@@ -21,6 +21,7 @@ describe("MenuPanel", () => {
     const destinos = screen.getAllByRole("link").map((e) => e.getAttribute("href"));
     expect(destinos).toEqual([
       "/admin",
+      "/admin/pedidos",
       "/admin/productos",
       "/admin/marcas",
       "/admin/categorias",

@@ -40,3 +40,36 @@ export function enlaceCoordinarEntrega(pedido, whatsapp) {
 export function horaDe(fechaHora) {
   return fechaHora?.slice(11, 16) ?? "";
 }
+
+// "2026-12-17T17:15:37.871" → "17/12/2026 17:15", por el mismo motivo que horaDe.
+export function fechaHoraDe(fechaHora) {
+  if (!fechaHora) {
+    return "";
+  }
+  const [anio, mes, dia] = fechaHora.slice(0, 10).split("-");
+  return `${dia}/${mes}/${anio} ${horaDe(fechaHora)}`;
+}
+
+// ?estado= del listado del panel. Un valor que no es un estado se ignora (lista todos) en vez de mandarlo
+// a la API, que respondería 400.
+export function leerEstadoPedido(valor) {
+  return typeof valor === "string" && Object.hasOwn(ESTADOS_PEDIDO, valor) ? valor : "";
+}
+
+// Botones que el panel ofrece en cada estado. Refleja los cambios que permite el backend
+// (EstadoPedido.admiteCambioDelAdminA); si no coincidieran, el backend responde 409 y no cambia nada.
+// confirmar: pregunta antes, para los cambios que no tienen vuelta atrás desde el panel.
+export const CAMBIOS_DE_ESTADO = {
+  PENDIENTE_PAGO: [
+    {
+      destino: "CANCELADO",
+      texto: "Cancelar pedido",
+      hecho: "Pedido cancelado.",
+      confirmar: "¿Cancelar el pedido? Ya no se va a poder pagar.",
+    },
+  ],
+  PAGADO: [{ destino: "ENTREGADO", texto: "Marcar como entregado", hecho: "Pedido marcado como entregado." }],
+  // En revisión: se pagó un pedido que ya había vencido o tenía un problema. Si la perfumería
+  // lo resuelve con el comprador, lo pasa a pagado y sigue el camino normal.
+  REQUIERE_REVISION: [{ destino: "PAGADO", texto: "Marcar como pagado", hecho: "Pedido marcado como pagado." }],
+};

@@ -7,6 +7,7 @@ import estilos from "./MenuPanel.module.css";
 // Secciones del panel, en el orden del menú.
 const SECCIONES = [
   { href: "/admin", texto: "Inicio" },
+  { href: "/admin/pedidos", texto: "Pedidos" },
   { href: "/admin/productos", texto: "Productos" },
   { href: "/admin/marcas", texto: "Marcas" },
   { href: "/admin/categorias", texto: "Categorías" },

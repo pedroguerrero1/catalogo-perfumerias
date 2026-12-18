@@ -22,12 +22,14 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Pedidos contra MySQL (catalogo_test) con el esquema de la V3: aislamiento entre perfumerías
- * y que los items se guarden con el pedido. Igual que FiltradoPorPerfumeriaRepositoryTest,
+ * y que los items se guarden con el pedido. También las consultas de productos que usa el webhook al aprobarse
+ * un pago (bloqueo y descuento de stock), porque necesitan el mismo armado de perfumerías y productos. Igual que FiltradoPorPerfumeriaRepositoryTest,
  * cada test se deshace al final.
  */
 @DataJpaTest
@@ -40,6 +42,9 @@ class PedidoRepositoryTest {
 
     @Autowired
     private PedidoRepository pedidoRepository;
+
+    @Autowired
+    private ProductoRepository productoRepository;
 
     private Perfumeria perfumeriaA;
     private Perfumeria perfumeriaB;
@@ -141,6 +146,34 @@ class PedidoRepositoryTest {
 
         assertThat(em.find(Pedido.class, pedidoA.getId()).getMpPreferenciaId()).isEqualTo("pref-1");
         assertThat(em.find(Pedido.class, pedidoB.getId()).getMpPreferenciaId()).isNull();
+    }
+
+    @Test
+    void buscarPorCodigoParaActualizarSoloEncuentraElDeLaPerfumeria() {
+        // El webhook de la perfumería B no puede tocar un pedido de la A.
+        assertThat(pedidoRepository.buscarPorCodigoParaActualizar("TESTPEDA01", perfumeriaA.getId()))
+                .get().extracting(Pedido::getId).isEqualTo(pedidoA.getId());
+        assertThat(pedidoRepository.buscarPorCodigoParaActualizar("TESTPEDA01", perfumeriaB.getId())).isEmpty();
+    }
+
+    @Test
+    void bloquearParaDescontarNoTraeProductosDeOtraPerfumeria() {
+        List<Producto> productos = productoRepository.bloquearParaDescontar(
+                List.of(productoA.getId(), productoB.getId()), perfumeriaA.getId());
+
+        assertThat(productos).extracting(Producto::getId).containsExactly(productoA.getId());
+    }
+
+    @Test
+    void descontarStockNoDejaElStockNegativo() {
+        // productoA tiene 5.
+        assertThat(productoRepository.descontarStock(productoA.getId(), 3)).isEqualTo(1);
+        assertThat(productoRepository.descontarStock(productoA.getId(), 3)).isZero();
+        assertThat(productoRepository.descontarStock(productoA.getId(), 2)).isEqualTo(1);
+        em.clear();
+
+        assertThat(em.find(Producto.class, productoA.getId()).getStock()).isZero();
+        assertThat(em.find(Producto.class, productoB.getId()).getStock()).isEqualTo(5);
     }
 
     private EstadoPedido estadoDe(Pedido pedido) {

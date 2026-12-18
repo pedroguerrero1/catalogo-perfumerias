@@ -507,7 +507,8 @@ Formato:
   - La preferencia se crea en un endpoint aparte, `POST /api/publico/{slug}/pedidos/{codigo}/pago`, que devuelve la URL de Checkout Pro. Solo para pedidos `PENDIENTE_PAGO`; si el pedido ya tiene preferencia, se reutiliza. El frontend crea el pedido, pide el pago y redirige; si falla, el pedido sigue en pie y se puede pagar desde su página.
   - Respuestas del webhook:
     - firma inválida o ausente → 401, no se procesa;
-    - pedido que no existe en esa perfumería, o perfumería sin credenciales → 200 sin procesar y un registro en el log: reintentar no lo va a arreglar;
+    - pedido que no existe en esa perfumería, perfumería sin credenciales, aviso que no es de un pago (`type` distinto de `payment`) o pago que no existe en la cuenta de esa perfumería (Mercado Pago responde 404) → 200 sin procesar y un registro en el log: reintentar no lo va a arreglar;
+    - un `status` de pago que no conocemos → 500, para que Mercado Pago reintente en lugar de guardar un estado inventado;
     - error al consultar el pago a Mercado Pago → 5xx, para que Mercado Pago reintente.
   - Variables de entorno nuevas: la clave de cifrado de las credenciales (D-018), la URL pública del backend (`notification_url`) y la URL del sitio (URLs de retorno). Los tests usan valores fijos de application-test.yml.
   - Sin túnel: en la Etapa 13 se prueban la preferencia y el pago en modo prueba, y el webhook con tests. El webhook real se prueba en la Etapa 15, con el backend deployado.

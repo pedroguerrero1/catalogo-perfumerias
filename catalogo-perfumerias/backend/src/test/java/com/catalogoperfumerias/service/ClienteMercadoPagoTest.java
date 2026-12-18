@@ -1,21 +1,27 @@
 package com.catalogoperfumerias.service;
 
+import com.catalogoperfumerias.entity.EstadoPago;
 import com.catalogoperfumerias.service.ClienteMercadoPago.ItemPreferencia;
 import com.catalogoperfumerias.service.ClienteMercadoPago.NuevaPreferencia;
+import com.catalogoperfumerias.service.ClienteMercadoPago.PagoMercadoPago;
 import com.mercadopago.client.preference.PreferenceItemRequest;
 import com.mercadopago.client.preference.PreferencePaymentTypeRequest;
 import com.mercadopago.client.preference.PreferenceRequest;
+import com.mercadopago.resources.payment.Payment;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 /**
- * Cómo se arma la preferencia para el SDK, sin red: armarPedido es la parte de ClienteMercadoPago con decisiones.
+ * Cómo se arma la preferencia para el SDK y cómo se lee un pago, sin red: armarPedido y aPago son las partes de
+ * ClienteMercadoPago con decisiones.
  * Las llamadas reales a Mercado Pago se prueban a mano en modo prueba (tarea 13.10).
  */
 class ClienteMercadoPagoTest {
@@ -90,5 +96,33 @@ class ClienteMercadoPagoTest {
 
         assertThat(pedido.getNotificationUrl()).isNull();
         assertThat(pedido.getAutoReturn()).isNull();
+    }
+
+    @Test
+    void unPagoSeLeeConSuEstadoTraducido() {
+        PagoMercadoPago pago = ClienteMercadoPago.aPago(pago("approved"));
+
+        assertThat(pago).isEqualTo(new PagoMercadoPago("123456789", EstadoPago.APROBADO, "accredited",
+                new BigDecimal("301001.00"), "visa", OffsetDateTime.parse("2026-12-17T12:10:00-04:00"), "K7MQ4XHT2P"));
+    }
+
+    @Test
+    void unEstadoDesconocidoNoSeGuardaInventado() {
+        // El webhook responde 500 y Mercado Pago reintenta, en lugar de guardar un estado que no existe.
+        assertThatThrownBy(() -> ClienteMercadoPago.aPago(pago("estado_nuevo")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** Payment no tiene setters: el SDK lo completa desde el JSON de Mercado Pago. */
+    private static Payment pago(String estado) {
+        Payment pago = new Payment();
+        ReflectionTestUtils.setField(pago, "id", 123456789L);
+        ReflectionTestUtils.setField(pago, "status", estado);
+        ReflectionTestUtils.setField(pago, "statusDetail", "accredited");
+        ReflectionTestUtils.setField(pago, "transactionAmount", new BigDecimal("301001.00"));
+        ReflectionTestUtils.setField(pago, "paymentMethodId", "visa");
+        ReflectionTestUtils.setField(pago, "dateApproved", OffsetDateTime.parse("2026-12-17T12:10:00-04:00"));
+        ReflectionTestUtils.setField(pago, "externalReference", "K7MQ4XHT2P");
+        return pago;
     }
 }

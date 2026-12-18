@@ -36,11 +36,20 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query("SELECT p FROM Pedido p WHERE p.id = :id AND p.perfumeria.id = :perfumeriaId")
     Optional<Pedido> buscarParaActualizar(Long id, Long perfumeriaId);
 
-    // Página pública del pedido (/{slug}/pedido/{codigo}) y, en la Etapa 13, el webhook.
+    // Página pública del pedido (/{slug}/pedido/{codigo}).
     // El código es único en toda la tabla, pero se busca igual con la perfumería:
     // un código válido con el slug de otra perfumería responde 404.
     @EntityGraph(attributePaths = "items")
     Optional<Pedido> findByCodigoAndPerfumeriaId(String codigo, Long perfumeriaId);
+
+    /**
+     * Webhook de Mercado Pago (modelo-datos.md, paso 3.5): el pedido del external_reference, bloqueado con
+     * SELECT ... FOR UPDATE. Si el mismo aviso llega dos veces a la vez, el segundo espera a que termine el primero
+     * y ve el pedido ya procesado. Con la perfumería del webhook: un código de otra perfumería no se encuentra.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Pedido p WHERE p.codigo = :codigo AND p.perfumeria.id = :perfumeriaId")
+    Optional<Pedido> buscarPorCodigoParaActualizar(String codigo, Long perfumeriaId);
 
     /**
      * Vencimiento (D-016): pasa a VENCIDO los pedidos sin pagar cuyo plazo ya pasó, en un solo UPDATE.

@@ -1,12 +1,15 @@
 package com.catalogoperfumerias.repository;
 
 import com.catalogoperfumerias.entity.Producto;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
@@ -34,6 +37,26 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
     // Productos de un pedido nuevo (D-013): solo los activos de la perfumería del slug, en una sola consulta.
     // Un id de otra perfumería o de un producto oculto no vuelve, y el service responde 404.
     List<Producto> findByIdInAndPerfumeriaIdAndActivoTrue(Collection<Long> ids, Long perfumeriaId);
+
+    /**
+     * Pago aprobado (D-017): los productos del pedido, bloqueados con SELECT ... FOR UPDATE hasta que termine la
+     * transacción, para verificar el stock de todos antes de descontar. Sin filtrar por activo: un producto que se
+     * ocultó después del pedido igual se vendió. Ordenados por id: dos pagos con los mismos productos los bloquean
+     * en el mismo orden y no se traban entre sí (deadlock).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Producto p WHERE p.id IN :ids AND p.perfumeria.id = :perfumeriaId ORDER BY p.id")
+    List<Producto> bloquearParaDescontar(Collection<Long> ids, Long perfumeriaId);
+
+    /**
+     * Descuenta stock solo si alcanza: la condición es una segunda barrera contra el stock negativo, además del
+     * control con los productos bloqueados (modelo-datos.md, paso 3.5).
+     *
+     * @return 1 si descontó, 0 si no alcanzaba
+     */
+    @Modifying
+    @Query("UPDATE Producto p SET p.stock = p.stock - :cantidad WHERE p.id = :id AND p.stock >= :cantidad")
+    int descontarStock(Long id, int cantidad);
 
     /**
      * Sitemap (D-034): los productos activos de todas las perfumerías activas, en una sola consulta.

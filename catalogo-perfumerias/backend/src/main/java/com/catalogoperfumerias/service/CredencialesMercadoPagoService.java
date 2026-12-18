@@ -33,6 +33,18 @@ public class CredencialesMercadoPagoService {
         }
     }
 
+    /**
+     * Lo que necesita el webhook (D-038): el secreto para validar la firma y el token para consultar el pago.
+     * Descifrados, con toString oculto por lo mismo que ParaCobrar.
+     */
+    public record ParaWebhook(String accessToken, String webhookSecret) {
+
+        @Override
+        public String toString() {
+            return "ParaWebhook[accessToken=***, webhookSecret=***]";
+        }
+    }
+
     private final CredencialesMercadoPagoRepository credencialesRepository;
     private final PerfumeriaRepository perfumeriaRepository;
     private final CredencialesMercadoPagoMapper mapper;
@@ -105,6 +117,19 @@ public class CredencialesMercadoPagoService {
         return credencialesRepository.findByPerfumeriaId(perfumeriaId)
                 .filter(CredencialesMercadoPago::isActivo)
                 .map(credenciales -> new ParaCobrar(cifrador.descifrar(credenciales.getAccessTokenCifrado())));
+    }
+
+    /**
+     * Para el webhook: el secreto y el token descifrados, estén activas o no. Desactivar los pagos oculta los botones
+     * de compra, pero los pagos que ya empezaron siguen avisando (un aprobado tardío, un reembolso, un contracargo)
+     * y tienen que procesarse. Vacío si la perfumería nunca cargó credenciales: el webhook responde 200 sin procesar.
+     */
+    @Transactional(readOnly = true)
+    public Optional<ParaWebhook> paraWebhook(Long perfumeriaId) {
+        return credencialesRepository.findByPerfumeriaId(perfumeriaId)
+                .map(credenciales -> new ParaWebhook(
+                        cifrador.descifrar(credenciales.getAccessTokenCifrado()),
+                        cifrador.descifrar(credenciales.getWebhookSecretCifrado())));
     }
 
     /** getReferenceById no consulta la base: el id es el de la perfumería del usuario, que existe. */

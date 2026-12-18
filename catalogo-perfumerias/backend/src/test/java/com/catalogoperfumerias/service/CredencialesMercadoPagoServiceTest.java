@@ -223,6 +223,36 @@ class CredencialesMercadoPagoServiceTest {
     }
 
     @Nested
+    class ParaElWebhook {
+
+        @Test
+        void devuelveElTokenYElSecretoDescifradosAunqueLosPagosEstenDesactivados() {
+            // Un reembolso o un aprobado tardío pueden avisar después de que el admin apagó los pagos.
+            when(credencialesRepository.findByPerfumeriaId(PERFUMERIA_A))
+                    .thenReturn(Optional.of(guardadas(PERFUMERIA_A, ModoMercadoPago.PRUEBA, false)));
+
+            assertThat(service.paraWebhook(PERFUMERIA_A)).hasValueSatisfying(credenciales -> {
+                assertThat(credenciales.accessToken()).isEqualTo(TOKEN);
+                assertThat(credenciales.webhookSecret()).isEqualTo(SECRETO);
+            });
+        }
+
+        @Test
+        void sinCredencialesNoDevuelveNada() {
+            when(credencialesRepository.findByPerfumeriaId(PERFUMERIA_B)).thenReturn(Optional.empty());
+
+            assertThat(service.paraWebhook(PERFUMERIA_B)).isEmpty();
+        }
+
+        @Test
+        void niElTokenNiElSecretoAparecenAlConvertirloEnTexto() {
+            String texto = new CredencialesMercadoPagoService.ParaWebhook(TOKEN, SECRETO).toString();
+
+            assertThat(texto).doesNotContain(TOKEN).doesNotContain(SECRETO);
+        }
+    }
+
+    @Nested
     class PagosHabilitados {
 
         @Test

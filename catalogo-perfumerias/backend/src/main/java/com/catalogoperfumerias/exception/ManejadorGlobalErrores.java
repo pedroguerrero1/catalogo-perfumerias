@@ -107,6 +107,16 @@ public class ManejadorGlobalErrores extends ResponseEntityExceptionHandler {
                 .body(problema(HttpStatus.UNAUTHORIZED, "Credenciales inválidas", ex.getMessage()));
     }
 
+    /**
+     * Aviso al webhook de Mercado Pago con la firma ausente o inválida (D-038): 401 y no se procesa.
+     * warn y no error: puede ser alguien probando la URL, o un secreto mal cargado en el panel (el motivo lo dice).
+     */
+    @ExceptionHandler(FirmaWebhookInvalidaException.class)
+    public ProblemDetail manejarFirmaWebhookInvalida(FirmaWebhookInvalidaException ex) {
+        log.warn(ex.getMessage());
+        return problema(HttpStatus.UNAUTHORIZED, "Firma inválida", "La firma del aviso no es válida");
+    }
+
     /** Autenticado pero sin permiso para la ruta. */
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail manejarAccesoDenegado(AccessDeniedException ex) {

@@ -97,6 +97,15 @@ class ManejadorGlobalErroresTest {
     }
 
     @Test
+    void unaFirmaDeWebhookInvalidaResponde401SinDecirQueFallo() throws Exception {
+        mockMvc.perform(get("/prueba/firma-webhook"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Firma inválida"))
+                .andExpect(content().string(not(containsString("SIGNATURE_MISMATCH"))));
+    }
+
+    @Test
     void unArchivoDemasiadoGrandeResponde413ConElLimite() throws Exception {
         mockMvc.perform(get("/prueba/archivo-grande"))
                 .andExpect(status().isContentTooLarge())
@@ -199,6 +208,11 @@ class ManejadorGlobalErroresTest {
         void servicioImagenes() {
             throw new ServicioImagenesException("No se pudo subir la imagen a Cloudinary",
                     new RuntimeException("Invalid Signature api_secret_filtrado"));
+        }
+
+        @GetMapping("/firma-webhook")
+        void firmaWebhook() {
+            throw new FirmaWebhookInvalidaException("Firma del webhook inválida: SIGNATURE_MISMATCH");
         }
 
         @GetMapping("/archivo-grande")

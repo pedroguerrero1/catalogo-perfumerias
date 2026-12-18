@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { crearPedido } from "@/services/pedidoPublicoService";
+import { ErrorApi } from "@/services/api";
+import { crearPedido, iniciarPago } from "@/services/pedidoPublicoService";
+import { irAFuera } from "@/utils/navegacion";
 import { agregarProducto } from "@/utils/carrito";
 import Carrito from "./Carrito";
 
 const router = { push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/services/pedidoPublicoService", () => ({ crearPedido: vi.fn() }));
+vi.mock("@/services/pedidoPublicoService", () => ({ crearPedido: vi.fn(), iniciarPago: vi.fn() }));
+vi.mock("@/utils/navegacion", () => ({ irAFuera: vi.fn() }));
 
 const CLAVE = "catalogo-perfumerias.carrito.lumiere";
 
@@ -30,6 +33,8 @@ describe("Carrito", () => {
     localStorage.clear();
     router.push.mockReset();
     vi.mocked(crearPedido).mockReset();
+    vi.mocked(iniciarPago).mockReset();
+    vi.mocked(irAFuera).mockReset();
   });
   afterEach(() => localStorage.clear());
 
@@ -77,16 +82,33 @@ describe("Carrito", () => {
     expect(screen.getByText("Tu carrito está vacío.")).toBeTruthy();
   });
 
-  it("al confirmar el pedido vacía el carrito y abre la página del pedido", async () => {
+  it("al confirmar crea el pedido, vacía el carrito y lleva a pagar a Mercado Pago", async () => {
     conCarrito(sauvage);
     vi.mocked(crearPedido).mockResolvedValue({ codigo: "K7MQ4XHT2P", estado: "PENDIENTE_PAGO" });
+    vi.mocked(iniciarPago).mockResolvedValue({ urlPago: "https://mp.test/checkout?pref_id=p1" });
     render(<Carrito slugPerfumeria="lumiere" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar al pago" }));
 
-    expect((await screen.findByRole("status")).textContent).toContain("K7MQ4XHT2P");
+    expect((await screen.findByRole("status")).textContent).toContain("Abriendo Mercado Pago");
     expect(crearPedido.mock.calls[0][2]).toEqual([expect.objectContaining({ productoId: 9, cantidad: 1 })]);
     expect(localStorage.getItem(CLAVE)).toBeNull();
-    expect(router.push).toHaveBeenCalledWith("/lumiere/pedido/K7MQ4XHT2P");
+    await vi.waitFor(() => expect(irAFuera).toHaveBeenCalledWith("https://mp.test/checkout?pref_id=p1"));
+    expect(iniciarPago).toHaveBeenCalledWith("lumiere", "K7MQ4XHT2P");
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("si Mercado Pago no responde abre la página del pedido, que tiene el botón para pagar", async () => {
+    conCarrito(sauvage);
+    vi.mocked(crearPedido).mockResolvedValue({ codigo: "K7MQ4XHT2P", estado: "PENDIENTE_PAGO" });
+    vi.mocked(iniciarPago).mockRejectedValue(new ErrorApi({ status: 502, mensaje: "No se pudo iniciar el pago" }));
+    render(<Carrito slugPerfumeria="lumiere" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar al pago" }));
+
+    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/lumiere/pedido/K7MQ4XHT2P?pago=error"));
+    expect(irAFuera).not.toHaveBeenCalled();
+    // El pedido ya existe: el carrito queda vacío igual, para no crearlo dos veces.
+    expect(localStorage.getItem(CLAVE)).toBeNull();
   });
 });

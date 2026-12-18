@@ -24,7 +24,7 @@ function fallaConError(datosError) {
 }
 
 function confirmar() {
-  fireEvent.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continuar al pago" }));
 }
 
 describe("FormularioPedido", () => {
@@ -84,7 +84,7 @@ describe("FormularioPedido", () => {
     expect(vi.mocked(crearPedido).mock.calls[0][1].tipoEntrega).toBeNull();
     expect(onCreado).not.toHaveBeenCalled();
     // Se puede corregir y volver a enviar.
-    expect(screen.getByRole("button", { name: "Confirmar pedido" }).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Continuar al pago" }).disabled).toBe(false);
   });
 
   it("sin stock muestra el mensaje del backend", async () => {

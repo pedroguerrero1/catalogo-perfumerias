@@ -97,3 +97,11 @@
   font-size: 0.875rem;
   color: var(--color-texto-suave);
 }
+
+.error {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+}

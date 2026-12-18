@@ -5,14 +5,14 @@ import { obtenerPerfumeriaPublica } from "@/services/perfumeriaPublicaService";
 import PaginaPedido, { generateMetadata } from "./page";
 
 vi.mock("@/services/perfumeriaPublicaService", () => ({ obtenerPerfumeriaPublica: vi.fn() }));
-vi.mock("@/services/pedidoPublicoService", () => ({ obtenerPedidoPublico: vi.fn() }));
+vi.mock("@/services/pedidoPublicoService", () => ({ obtenerPedidoPublico: vi.fn(), iniciarPago: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
 }));
 
-const LUMIERE = { slug: "lumiere", nombre: "Perfumería Lumière", whatsapp: "5491122334455" };
+const LUMIERE = { slug: "lumiere", nombre: "Perfumería Lumière", whatsapp: "5491122334455", pagosHabilitados: true };
 const PEDIDO = {
   codigo: "K7MQ4XHT2P",
   estado: "PENDIENTE_PAGO",
@@ -24,7 +24,10 @@ const PEDIDO = {
   items: [{ productoId: 9, nombreProducto: "Sauvage", mililitros: 100, precioUnitario: 189000, cantidad: 2, subtotal: 378000 }],
 };
 
-const props = (codigo = "K7MQ4XHT2P") => ({ params: Promise.resolve({ slug: "lumiere", codigo }) });
+const props = (codigo = "K7MQ4XHT2P", parametros = {}) => ({
+  params: Promise.resolve({ slug: "lumiere", codigo }),
+  searchParams: Promise.resolve(parametros),
+});
 
 describe("página del pedido", () => {
   beforeEach(() => {
@@ -62,6 +65,40 @@ describe("página del pedido", () => {
     const whatsapp = screen.getByRole("link", { name: "Coordinar entrega por WhatsApp" });
     expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/5491122334455\?text=.*K7MQ4XHT2P/);
     expect(screen.queryByText(/se reserva hasta/)).toBeNull();
+  });
+
+  it("pendiente de pago ofrece pagar con Mercado Pago y avisa que la confirmación puede tardar", async () => {
+    render(await PaginaPedido(props()));
+
+    expect(screen.getByRole("button", { name: "Pagar con Mercado Pago" })).toBeTruthy();
+    expect(screen.getByText(/la confirmación puede tardar unos minutos/)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("con ?pago=error avisa que no se pudo abrir Mercado Pago y deja reintentar", async () => {
+    render(await PaginaPedido(props("K7MQ4XHT2P", { pago: "error" })));
+
+    expect(screen.getByRole("alert").textContent).toContain("No pudimos abrir Mercado Pago");
+    expect(screen.getByRole("button", { name: "Pagar con Mercado Pago" })).toBeTruthy();
+  });
+
+  it("si la perfumería ya no tiene pagos habilitados no ofrece pagar", async () => {
+    vi.mocked(obtenerPerfumeriaPublica).mockResolvedValue({ ...LUMIERE, pagosHabilitados: false });
+
+    render(await PaginaPedido(props("K7MQ4XHT2P", { pago: "error" })));
+
+    expect(screen.queryByRole("button", { name: "Pagar con Mercado Pago" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("un pedido pagado no ofrece pagar otra vez, aunque la URL diga ?pago=error", async () => {
+    vi.mocked(obtenerPedidoPublico).mockResolvedValue({ ...PEDIDO, estado: "PAGADO" });
+
+    render(await PaginaPedido(props("K7MQ4XHT2P", { pago: "error" })));
+
+    expect(screen.queryByRole("button", { name: "Pagar con Mercado Pago" })).toBeNull();
+    expect(screen.queryByText(/la confirmación puede tardar/)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("un código inexistente o de otra perfumería da 404", async () => {

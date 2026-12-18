@@ -22,7 +22,8 @@ function mensajeGeneral(error) {
 }
 
 // Datos del comprador para confirmar el carrito (D-016): compra sin cuenta. Las validaciones las hace el backend
-// (D-023) y acá se muestran sus mensajes en cada campo. Al crearse el pedido avisa con onCreado(pedido).
+// (D-023) y acá se muestran sus mensajes en cada campo. Al crearse el pedido avisa con onCreado(pedido),
+// y el carrito lleva a pagar a Mercado Pago.
 export default function FormularioPedido({ slugPerfumeria, items, onCreado }) {
   const [datos, setDatos] = useState(VACIO);
   const [errores, setErrores] = useState({});
@@ -120,7 +121,7 @@ export default function FormularioPedido({ slugPerfumeria, items, onCreado }) {
       )}
 
       <button type="submit" disabled={enviando} className="boton">
-        {enviando ? "Creando el pedido…" : "Confirmar pedido"}
+        {enviando ? "Creando el pedido…" : "Continuar al pago"}
       </button>
     </form>
   );

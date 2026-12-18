@@ -4,8 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCarrito } from "@/hooks/useCarrito";
+import { iniciarPago } from "@/services/pedidoPublicoService";
 import { calcularTotal, CANTIDAD_MAXIMA } from "@/utils/carrito";
 import { formatearPrecio } from "@/utils/formato";
+import { irAFuera } from "@/utils/navegacion";
 import FormularioPedido from "./FormularioPedido";
 import FotoProducto from "./FotoProducto";
 import estilos from "./Carrito.module.css";
@@ -17,16 +19,22 @@ export default function Carrito({ slugPerfumeria }) {
   const router = useRouter();
   const [pedidoCreado, setPedidoCreado] = useState(null);
 
-  // El pedido ya existe en el backend: el carrito se vacía y se va a la página del pedido.
-  function alCrearPedido(pedido) {
+  // El pedido ya existe en el backend: el carrito se vacía y se va a pagar a Mercado Pago (D-038).
+  // Si Mercado Pago no responde, el pedido sigue en pie: se abre su página, que avisa y tiene el botón para pagar.
+  async function alCrearPedido(pedido) {
     setPedidoCreado(pedido);
     vaciar();
-    router.push(`/${slugPerfumeria}/pedido/${pedido.codigo}`);
+    try {
+      const { urlPago } = await iniciarPago(slugPerfumeria, pedido.codigo);
+      irAFuera(urlPago);
+    } catch {
+      router.push(`/${slugPerfumeria}/pedido/${pedido.codigo}?pago=error`);
+    }
   }
 
   // Mientras navega: el carrito ya está vacío, pero no corresponde decir "Tu carrito está vacío".
   if (pedidoCreado) {
-    return <p role="status">Pedido {pedidoCreado.codigo} creado. Abriendo el pedido…</p>;
+    return <p role="status">Pedido {pedidoCreado.codigo} creado. Abriendo Mercado Pago…</p>;
   }
 
   // En el servidor y en el primer render no se sabe qué hay: nada en lugar de un "carrito vacío" que parpadea.

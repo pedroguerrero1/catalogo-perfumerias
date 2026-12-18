@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { llamarApi, llamarApiSiExiste } from "./api";
-import { crearPedido, obtenerPedidoPublico } from "./pedidoPublicoService";
+import { crearPedido, iniciarPago, obtenerPedidoPublico } from "./pedidoPublicoService";
 
 vi.mock("./api", () => ({ llamarApi: vi.fn(), llamarApiSiExiste: vi.fn() }));
 
@@ -26,6 +26,16 @@ describe("crearPedido", () => {
       metodo: "POST",
       cuerpo: { ...COMPRADOR, items: [{ productoId: 9, cantidad: 2 }] },
     });
+  });
+});
+
+describe("iniciarPago", () => {
+  it("pide la URL de Checkout Pro con POST, sin body: el backend arma todo desde el pedido guardado", async () => {
+    vi.mocked(llamarApi).mockReset();
+    vi.mocked(llamarApi).mockResolvedValue({ urlPago: "https://mp.test/p1" });
+
+    expect(await iniciarPago("lumiere", "K7MQ4XHT2P")).toEqual({ urlPago: "https://mp.test/p1" });
+    expect(llamarApi).toHaveBeenCalledWith("/api/publico/lumiere/pedidos/K7MQ4XHT2P/pago", { metodo: "POST" });
   });
 });
 

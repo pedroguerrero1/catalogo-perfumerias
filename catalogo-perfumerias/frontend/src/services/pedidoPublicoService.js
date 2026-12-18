@@ -16,6 +16,14 @@ export function crearPedido(slug, comprador, items) {
   });
 }
 
+// Pide la URL de Checkout Pro para pagar un pedido pendiente (D-038) y devuelve { urlPago }.
+// Se puede llamar de nuevo para reintentar: el backend reutiliza la misma preferencia.
+// Corre en el navegador. Errores: 404 (código de otra perfumería), 409 (el pedido ya no espera pago
+// o la perfumería no vende online), 502 (Mercado Pago no respondió).
+export function iniciarPago(slug, codigo) {
+  return llamarApi(`/api/publico/${slug}/pedidos/${codigo}/pago`, { metodo: "POST" });
+}
+
 // El código lo genera el backend: 10 letras y números. Uno con otra forma no llega a la API.
 const FORMATO_CODIGO = /^[A-Za-z0-9]{10}$/;
 

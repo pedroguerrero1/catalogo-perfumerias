@@ -7,6 +7,7 @@ import com.catalogoperfumerias.entity.Pedido;
 import com.catalogoperfumerias.exception.ConflictoException;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.PedidoMapper;
+import com.catalogoperfumerias.repository.PagoRepository;
 import com.catalogoperfumerias.repository.PedidoRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,11 +27,14 @@ import java.util.Locale;
 public class PedidoPanelService {
 
     private final PedidoRepository pedidoRepository;
+    private final PagoRepository pagoRepository;
     private final PedidoMapper pedidoMapper;
     private final Clock reloj;
 
-    public PedidoPanelService(PedidoRepository pedidoRepository, PedidoMapper pedidoMapper, Clock reloj) {
+    public PedidoPanelService(PedidoRepository pedidoRepository, PagoRepository pagoRepository,
+                              PedidoMapper pedidoMapper, Clock reloj) {
         this.pedidoRepository = pedidoRepository;
+        this.pagoRepository = pagoRepository;
         this.pedidoMapper = pedidoMapper;
         this.reloj = reloj;
     }
@@ -47,7 +51,7 @@ public class PedidoPanelService {
     @Transactional(readOnly = true)
     public PedidoResponseDTO obtener(Long id, Long perfumeriaId) {
         return pedidoRepository.findByIdAndPerfumeriaId(id, perfumeriaId)
-                .map(pedidoMapper::aResponse)
+                .map(pedido -> detalle(pedido, perfumeriaId))
                 .orElseThrow(() -> new RecursoNoEncontradoException("Pedido", id));
     }
 
@@ -70,7 +74,13 @@ public class PedidoPanelService {
         if (destino == EstadoPedido.PAGADO && pedido.getPagadoEn() == null) {
             pedido.setPagadoEn(LocalDateTime.now(reloj));
         }
-        return pedidoMapper.aResponse(pedido);
+        return detalle(pedido, perfumeriaId);
+    }
+
+    /** Los pagos se piden aparte y no con el pedido: el listado del panel no los necesita. */
+    private PedidoResponseDTO detalle(Pedido pedido, Long perfumeriaId) {
+        return pedidoMapper.aResponse(pedido,
+                pagoRepository.findByPedidoIdAndPerfumeriaIdOrderByIdAsc(pedido.getId(), perfumeriaId));
     }
 
     /** PENDIENTE_PAGO → "pendiente pago": el mensaje se lee en el panel. */

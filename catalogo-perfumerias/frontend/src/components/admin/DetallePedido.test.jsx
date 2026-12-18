@@ -23,6 +23,7 @@ function pedido(datos) {
     items: [
       { productoId: 9, nombreProducto: "Sauvage", mililitros: 100, precioUnitario: 189000, cantidad: 2, subtotal: 378000 },
     ],
+    pagos: [],
     ...datos,
   };
 }
@@ -69,6 +70,7 @@ describe("DetallePedido", () => {
     expect(screen.getByText("Av. Siempre Viva 742")).toBeTruthy();
     expect(screen.getByText("Pagado el 17/12/2026 17:35")).toBeTruthy();
     expect(screen.getByText(/Sauvage 100 ml/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Pagos" })).toBeTruthy();
   });
 
   it("pagado: marca como entregado y muestra el estado nuevo sin volver a pedirlo", async () => {

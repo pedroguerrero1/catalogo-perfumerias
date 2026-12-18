@@ -104,6 +104,21 @@ class PagoRepositoryTest {
         assertThat(pagoRepository.findByMpPagoId("2222222222")).isPresent();
     }
 
+    @Test
+    void losPagosDeUnPedidoSeListanEnOrdenDeLlegadaYSoloConSuPerfumeria() {
+        pagoRepository.saveAndFlush(pago("1111111111", EstadoPago.RECHAZADO));
+        pagoRepository.saveAndFlush(pago("2222222222", EstadoPago.APROBADO));
+
+        assertThat(pagoRepository.findByPedidoIdAndPerfumeriaIdOrderByIdAsc(pedido.getId(), perfumeria.getId()))
+                .extracting(Pago::getMpPagoId).containsExactly("1111111111", "2222222222");
+        // El id del pedido con otra perfumería no trae nada.
+        Perfumeria otra = new Perfumeria();
+        otra.setSlug("test-pagos-otra");
+        otra.setNombre("Perfumería test-pagos-otra");
+        em.persist(otra);
+        assertThat(pagoRepository.findByPedidoIdAndPerfumeriaIdOrderByIdAsc(pedido.getId(), otra.getId())).isEmpty();
+    }
+
     private Pago pago(String mpPagoId, EstadoPago estado) {
         Pago pago = new Pago();
         pago.setPerfumeria(perfumeria);

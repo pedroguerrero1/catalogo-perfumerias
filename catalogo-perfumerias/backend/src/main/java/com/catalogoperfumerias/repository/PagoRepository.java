@@ -3,6 +3,7 @@ package com.catalogoperfumerias.repository;
 import com.catalogoperfumerias.entity.Pago;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface PagoRepository extends JpaRepository<Pago, Long> {
@@ -13,4 +14,7 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
      * pago guardado para otra perfumería también tiene que aparecer (el webhook lo descarta comparando la perfumería).
      */
     Optional<Pago> findByMpPagoId(String mpPagoId);
+
+    // Detalle del pedido en el panel, en el orden en que llegaron. Con la perfumería, como toda consulta del panel.
+    List<Pago> findByPedidoIdAndPerfumeriaIdOrderByIdAsc(Long pedidoId, Long perfumeriaId);
 }

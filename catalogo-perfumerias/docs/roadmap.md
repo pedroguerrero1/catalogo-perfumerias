@@ -136,7 +136,7 @@ Sin túnel: acá se prueban la preferencia y el pago en modo prueba, y el webhoo
 - ✅ 13.6 Webhook: entidad `Pago`, validación de la firma (`x-signature`) con el secreto de la perfumería (SDK, D-039), y tests de firma válida, inválida y ausente
 - ✅ 13.7 Webhook (`POST /api/publico/webhooks/mercadopago/{perfumeriaId}`): consulta del pago a la API, upsert por `mp_pago_id`, transición con el pedido y los productos bloqueados, descuento de stock, reembolso y contracargo, y tests (duplicado, monto distinto, sin stock, pago tardío, pedido cancelado, perfumería equivocada)
 - ✅ 13.8 Test contra MySQL: el mismo pago aprobado procesado dos veces a la vez descuenta el stock una sola vez (y dos pedidos que compiten por el mismo stock)
-- ⬜ 13.9 Pagos en el detalle del pedido del panel (backend y frontend)
+- ✅ 13.9 Pagos en el detalle del pedido del panel (backend y frontend)
 - ⬜ 13.10 Prueba manual en modo prueba con usuarios de prueba de Mercado Pago, y guía en docs/mercadopago-pruebas.md
 
 ### ⬜ Etapa 14 — Docker

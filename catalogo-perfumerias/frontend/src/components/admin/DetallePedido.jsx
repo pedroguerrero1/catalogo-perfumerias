@@ -8,11 +8,12 @@ import { cambiarEstadoPedido, rutaPedido } from "@/services/pedidosPanelService"
 import { formatearPrecio } from "@/utils/formato";
 import { CAMBIOS_DE_ESTADO, ENTREGAS, fechaHoraDe, horaDe } from "@/utils/pedidos";
 import EtiquetaEstadoPedido from "./EtiquetaEstadoPedido";
+import PagosPedido from "./PagosPedido";
 import estilos from "./DetallePedido.module.css";
 
 const RUTA_LISTADO = "/admin/pedidos";
 
-// Detalle de un pedido en el panel: comprador, entrega, productos y los cambios de estado que se pueden
+// Detalle de un pedido en el panel: comprador, entrega, productos, pagos y los cambios de estado que se pueden
 // hacer desde acá. Pagado lo marca solo el webhook de Mercado Pago (Etapa 13); el panel no lo ofrece,
 // salvo para resolver un pedido en revisión.
 export default function DetallePedido({ id }) {
@@ -149,6 +150,8 @@ export default function DetallePedido({ id }) {
               <span>{formatearPrecio(pedido.total)}</span>
             </p>
           </section>
+
+          <PagosPedido pedido={pedido} />
         </>
       )}
     </main>

@@ -1,13 +1,17 @@
 package com.catalogoperfumerias.service;
 
+import com.catalogoperfumerias.dto.PagoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoResumenResponseDTO;
+import com.catalogoperfumerias.entity.EstadoPago;
 import com.catalogoperfumerias.entity.EstadoPedido;
+import com.catalogoperfumerias.entity.Pago;
 import com.catalogoperfumerias.entity.Pedido;
 import com.catalogoperfumerias.entity.TipoEntrega;
 import com.catalogoperfumerias.exception.ConflictoException;
 import com.catalogoperfumerias.exception.RecursoNoEncontradoException;
 import com.catalogoperfumerias.mapper.PedidoMapper;
+import com.catalogoperfumerias.repository.PagoRepository;
 import com.catalogoperfumerias.repository.PedidoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -52,11 +56,15 @@ class PedidoPanelServiceTest {
     @Mock
     private PedidoRepository pedidoRepository;
 
+    // Sin stub devuelve una lista vacía: un pedido sin pagos, como uno que nunca se intentó pagar.
+    @Mock
+    private PagoRepository pagoRepository;
+
     private PedidoPanelService pedidoPanelService;
 
     @BeforeEach
     void setUp() {
-        pedidoPanelService = new PedidoPanelService(pedidoRepository, new PedidoMapper(), RELOJ);
+        pedidoPanelService = new PedidoPanelService(pedidoRepository, pagoRepository, new PedidoMapper(), RELOJ);
     }
 
     @Nested
@@ -96,6 +104,24 @@ class PedidoPanelServiceTest {
 
             assertThat(detalle.compradorEmail()).isEqualTo("ana@test.com");
             assertThat(detalle.compradorTelefono()).isEqualTo("5491122334455");
+            assertThat(detalle.pagos()).isEmpty();
+        }
+
+        @Test
+        void incluyeLosPagosDelPedidoBuscadosEnLaPerfumeriaDelUsuario() {
+            when(pedidoRepository.findByIdAndPerfumeriaId(5L, PERFUMERIA_A))
+                    .thenReturn(Optional.of(pedido(EstadoPedido.PAGADO)));
+            when(pagoRepository.findByPedidoIdAndPerfumeriaIdOrderByIdAsc(5L, PERFUMERIA_A))
+                    .thenReturn(List.of(pago("111", EstadoPago.RECHAZADO, "cc_rejected_insufficient_amount", null),
+                            pago("222", EstadoPago.APROBADO, "accredited", LocalDateTime.of(2026, 12, 17, 12, 5))));
+
+            PedidoResponseDTO detalle = pedidoPanelService.obtener(5L, PERFUMERIA_A);
+
+            assertThat(detalle.pagos()).containsExactly(
+                    new PagoResponseDTO("111", EstadoPago.RECHAZADO, "cc_rejected_insufficient_amount",
+                            new BigDecimal("150000.00"), "visa", null, null),
+                    new PagoResponseDTO("222", EstadoPago.APROBADO, "accredited",
+                            new BigDecimal("150000.00"), "visa", LocalDateTime.of(2026, 12, 17, 12, 5), null));
         }
 
         @Test
@@ -119,6 +145,8 @@ class PedidoPanelServiceTest {
 
             assertThat(resultado.estado()).isEqualTo(EstadoPedido.ENTREGADO);
             assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.ENTREGADO);
+            // La respuesta es el detalle completo: el panel la muestra sin volver a pedirla.
+            verify(pagoRepository).findByPedidoIdAndPerfumeriaIdOrderByIdAsc(5L, PERFUMERIA_A);
         }
 
         @Test
@@ -175,6 +203,17 @@ class PedidoPanelServiceTest {
             when(pedidoRepository.buscarParaActualizar(5L, PERFUMERIA_A)).thenReturn(Optional.of(pedido));
             return pedido;
         }
+    }
+
+    private static Pago pago(String mpPagoId, EstadoPago estado, String detalle, LocalDateTime aprobadoEn) {
+        Pago pago = new Pago();
+        pago.setMpPagoId(mpPagoId);
+        pago.setEstado(estado);
+        pago.setEstadoDetalle(detalle);
+        pago.setMonto(new BigDecimal("150000.00"));
+        pago.setMedioPago("visa");
+        pago.setAprobadoEn(aprobadoEn);
+        return pago;
     }
 
     private static Pedido pedido(EstadoPedido estado) {

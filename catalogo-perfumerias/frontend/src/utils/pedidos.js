@@ -16,6 +16,33 @@ export const ESTADOS_PEDIDO = {
   REEMBOLSADO: { nombre: "Reembolsado", paraComprador: "Se devolvió el pago del pedido." },
 };
 
+// Estados de un pago de Mercado Pago (EstadoPago en el backend), para el detalle del pedido en el panel.
+export const ESTADOS_PAGO = {
+  PENDIENTE: "Pendiente",
+  EN_PROCESO: "En proceso",
+  APROBADO: "Aprobado",
+  RECHAZADO: "Rechazado",
+  CANCELADO: "Cancelado",
+  REEMBOLSADO: "Reembolsado",
+  CONTRACARGO: "Contracargo",
+  EN_MEDIACION: "En mediación",
+};
+
+// Lo que el webhook registra pero no resuelve solo (RegistroPagoService), para avisarle al admin en el detalle.
+// null si no hay nada que revisar.
+export function avisoDePagos(pedido) {
+  const pagos = pedido.pagos ?? [];
+  const aprobados = pagos.filter((pago) => pago.estado === "APROBADO").length;
+  if (aprobados > 1) {
+    return `Este pedido tiene ${aprobados} pagos aprobados: revisá en Mercado Pago si hay que reembolsar alguno.`;
+  }
+  const devuelto = pagos.some((pago) => pago.estado === "CONTRACARGO" || pago.estado === "REEMBOLSADO");
+  if (devuelto && pedido.estado === "ENTREGADO") {
+    return "Se devolvió un pago de este pedido ya entregado: revisalo en Mercado Pago.";
+  }
+  return null;
+}
+
 export const ENTREGAS = {
   RETIRO: "Retiro en el local",
   ENVIO: "Envío a domicilio",

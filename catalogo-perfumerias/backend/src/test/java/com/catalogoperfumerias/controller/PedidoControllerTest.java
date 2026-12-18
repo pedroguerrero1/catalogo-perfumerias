@@ -1,8 +1,10 @@
 package com.catalogoperfumerias.controller;
 
 import com.catalogoperfumerias.dto.ItemPedidoResponseDTO;
+import com.catalogoperfumerias.dto.PagoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoResponseDTO;
 import com.catalogoperfumerias.dto.PedidoResumenResponseDTO;
+import com.catalogoperfumerias.entity.EstadoPago;
 import com.catalogoperfumerias.entity.EstadoPedido;
 import com.catalogoperfumerias.entity.TipoEntrega;
 import com.catalogoperfumerias.exception.ConflictoException;
@@ -56,7 +58,9 @@ class PedidoControllerTest {
             LocalDateTime.of(2026, 12, 17, 12, 0), LocalDateTime.of(2026, 12, 17, 12, 30),
             LocalDateTime.of(2026, 12, 17, 12, 10),
             List.of(new ItemPedidoResponseDTO(10L, "Sauvage", 100, new BigDecimal("150000.00"), 1,
-                    new BigDecimal("150000.00"))));
+                    new BigDecimal("150000.00"))),
+            List.of(new PagoResponseDTO("123456789", EstadoPago.APROBADO, "accredited", new BigDecimal("150000.00"),
+                    "visa", LocalDateTime.of(2026, 12, 17, 12, 10), LocalDateTime.of(2026, 12, 17, 12, 9))));
 
     @Autowired
     private MockMvc mockMvc;
@@ -128,7 +132,9 @@ class PedidoControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.compradorEmail").value("ana@test.com"))
                     .andExpect(jsonPath("$.direccionEntrega").value("Calle Falsa 123"))
-                    .andExpect(jsonPath("$.items[0].nombreProducto").value("Sauvage"));
+                    .andExpect(jsonPath("$.items[0].nombreProducto").value("Sauvage"))
+                    .andExpect(jsonPath("$.pagos[0].mpPagoId").value("123456789"))
+                    .andExpect(jsonPath("$.pagos[0].estado").value("APROBADO"));
         }
 
         @Test

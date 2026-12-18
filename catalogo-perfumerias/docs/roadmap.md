@@ -1,7 +1,7 @@
 # Roadmap
 
 Estado: ⬜ pendiente · 🟡 en curso · ✅ terminado
-Etapa actual: **13**
+Etapa actual: **14**
 
 ## Fase de diseño (en el chat, sin código)
 
@@ -124,7 +124,7 @@ La migración crea las cuatro tablas, pero las entidades de pagos y credenciales
 - ✅ 12.7 Frontend: datos del comprador, creación del pedido y página pública del pedido
 - ✅ 12.8 Frontend: pedidos en el panel (listado, detalle y cambios de estado)
 
-### 🟡 Etapa 13 — Pagos con Mercado Pago
+### ✅ Etapa 13 — Pagos con Mercado Pago
 Credenciales cifradas por perfumería y su pantalla en el panel. Preferencia de Checkout Pro, webhook con validación de firma, consulta del pago a la API, idempotencia y descuento de stock. Todo probado en modo prueba (sandbox) con usuarios de prueba de Mercado Pago. Tests del webhook: duplicado, monto distinto, sin stock, pago tardío, firma inválida, perfumería equivocada.
 El flujo ya está definido en modelo-datos.md ("Flujo del pago y descuento de stock") y en D-016 a D-018; las tablas existen desde la V3. Integración en D-038: el SDK queda detrás de una clase propia con el token de la perfumería en cada llamada (nunca la configuración global), la preferencia se crea en un endpoint aparte y el webhook responde 401, 200 o 5xx según si reintentar sirve. Los tests no necesitan la clave de cifrado real: usan un valor fijo de application-test.yml, como JWT_SECRETO.
 Sin túnel: acá se prueban la preferencia y el pago en modo prueba, y el webhook con tests. El webhook real se prueba en la Etapa 15, con el backend deployado.
@@ -137,13 +137,13 @@ Sin túnel: acá se prueban la preferencia y el pago en modo prueba, y el webhoo
 - ✅ 13.7 Webhook (`POST /api/publico/webhooks/mercadopago/{perfumeriaId}`): consulta del pago a la API, upsert por `mp_pago_id`, transición con el pedido y los productos bloqueados, descuento de stock, reembolso y contracargo, y tests (duplicado, monto distinto, sin stock, pago tardío, pedido cancelado, perfumería equivocada)
 - ✅ 13.8 Test contra MySQL: el mismo pago aprobado procesado dos veces a la vez descuenta el stock una sola vez (y dos pedidos que compiten por el mismo stock)
 - ✅ 13.9 Pagos en el detalle del pedido del panel (backend y frontend)
-- ⬜ 13.10 Prueba manual en modo prueba con usuarios de prueba de Mercado Pago, y guía en docs/mercadopago-pruebas.md
+- ✅ 13.10 Prueba manual en modo prueba con usuarios de prueba de Mercado Pago (pago aprobado y rechazado), y guía con los resultados en docs/mercadopago-pruebas.md
 
 ### ⬜ Etapa 14 — Docker
 Backend + MySQL con docker compose (si se confirma que aporta valor).
 
 ### ⬜ Etapa 15 — Deploy
-El webhook necesita una URL pública con HTTPS: los pagos se terminan de probar acá, con el backend deployado.
+El webhook necesita una URL pública con HTTPS: los pagos se terminan de probar acá, con el backend deployado (pasos en docs/mercadopago-pruebas.md: webhook real, vuelta al sitio y reembolso).
 
 ### ⬜ Etapa 16 — Migración del primer cliente
 Script único de importación desde Firebase (productos, marcas, categorías, imágenes; cómo leer Firebase se decide en esta etapa). Conteo de stock con el cliente (D-017). Credenciales de Mercado Pago en producción y una compra real de punta a punta. Recién después, el cliente deja el sitio actual. Antes de empezar: resolver la pregunta abierta del dominio propio (spec.md).

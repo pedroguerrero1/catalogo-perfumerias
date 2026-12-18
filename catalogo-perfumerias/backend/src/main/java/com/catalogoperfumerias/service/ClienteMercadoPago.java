@@ -181,8 +181,8 @@ public class ClienteMercadoPago {
     }
 
     /**
-     * init_point es la URL de Checkout Pro. También en modo prueba: se paga con los usuarios de prueba de
-     * Mercado Pago (se confirma en la prueba manual de la tarea 13.10).
+     * init_point es la URL de Checkout Pro. También en modo prueba, pagando con un comprador de prueba de
+     * Mercado Pago (probado a mano: docs/mercadopago-pruebas.md).
      */
     private static Preferencia aPreferencia(Preference preferencia) {
         return new Preferencia(preferencia.getId(), preferencia.getInitPoint());
